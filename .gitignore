@@ -19,6 +19,8 @@
 /storage/*.key
 /storage/pail
 /vendor
+/docs/rendered-*/
+/docs/screenshots-*/contact-sheet.jpg
 Homestead.json
 Homestead.yaml
 Thumbs.db
