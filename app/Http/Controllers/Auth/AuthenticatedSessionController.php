@@ -15,9 +15,20 @@ class AuthenticatedSessionController extends Controller
     public function create(Request $request): Response
     {
         $role = $request->query('role');
+        $selectedRole = in_array($role, ['athlete', 'coach', 'club_admin', 'guardian'], true) ? $role : null;
+        $demoEmails = [
+            'athlete' => 'athlete@volleyball.ir',
+            'coach' => 'coach@volleyball.ir',
+            'club_admin' => 'admin@volleyball.ir',
+            'guardian' => 'parent@volleyball.ir',
+        ];
 
         return Inertia::render('Auth/Login', [
-            'selectedRole' => in_array($role, ['athlete', 'coach', 'club_admin', 'guardian'], true) ? $role : null,
+            'selectedRole' => $selectedRole,
+            'demoAccount' => config('app.env') === 'local' ? [
+                'email' => $demoEmails[$selectedRole] ?? 'admin@volleyball.ir',
+                'password' => 'password',
+            ] : null,
         ]);
     }
 

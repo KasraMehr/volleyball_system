@@ -17,4 +17,16 @@ class ExampleTest extends TestCase
         $response->assertOk();
         $response->assertInertia(fn ($page) => $page->component('Landing'));
     }
+
+    public function test_production_login_does_not_expose_demo_credentials(): void
+    {
+        config()->set('app.env', 'production');
+
+        $this->get('/login?role=coach')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Auth/Login')
+                ->where('selectedRole', 'coach')
+                ->where('demoAccount', null));
+    }
 }

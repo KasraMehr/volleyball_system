@@ -3,16 +3,16 @@ import { Head, useForm } from '@inertiajs/vue3';
 import { ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Volleyball } from '@lucide/vue';
 import { computed, ref } from 'vue';
 
-const props = defineProps<{ selectedRole?: 'athlete' | 'coach' | 'club_admin' | 'guardian' | null }>();
+const props = defineProps<{ selectedRole?: 'athlete' | 'coach' | 'club_admin' | 'guardian' | null; demoAccount?: { email: string; password: string } | null }>();
 const roleDetails = {
-    athlete: { label: 'ورزشکار', email: 'athlete@volleyball.ir' },
-    coach: { label: 'مربی', email: 'coach@volleyball.ir' },
-    club_admin: { label: 'مدیر باشگاه', email: 'admin@volleyball.ir' },
-    guardian: { label: 'اولیا', email: 'parent@volleyball.ir' },
+    athlete: { label: 'ورزشکار' },
+    coach: { label: 'مربی' },
+    club_admin: { label: 'مدیر باشگاه' },
+    guardian: { label: 'اولیا' },
 };
 const role = computed(() => props.selectedRole ? roleDetails[props.selectedRole] : null);
 const showPassword = ref(false);
-const form = useForm({ email: role.value?.email ?? 'admin@volleyball.ir', password: 'password', remember: true });
+const form = useForm({ email: props.demoAccount?.email ?? '', password: props.demoAccount?.password ?? '', remember: true });
 const submit = () => form.post('/login', { onFinish: () => form.reset('password') });
 </script>
 
@@ -44,7 +44,7 @@ const submit = () => form.post('/login', { onFinish: () => form.reset('password'
                     <label class="flex items-center gap-2 text-[10px] font-bold text-[#66747e]"><input v-model="form.remember" type="checkbox" class="size-4 accent-[#e87532]"> مرا به خاطر بسپار</label>
                     <button class="primary-sport-button w-full py-3" :disabled="form.processing"><span>{{ form.processing ? 'در حال ورود...' : 'ورود به باشگاه' }}</span><ArrowLeft :size="17" /></button>
                 </form>
-                <div class="mt-7 border-r-2 border-[#e87532] bg-white px-4 py-3 text-[10px] leading-6 text-[#64727c] shadow-[0_5px_20px_rgba(20,38,52,.05)]"><strong class="text-[#102236]">حساب نمایشی{{ role ? ` ${role.label}` : '' }}</strong><br><span dir="ltr">{{ role?.email ?? 'admin@volleyball.ir' }} · password</span></div>
+                <div v-if="demoAccount" class="mt-7 border-r-2 border-[#e87532] bg-white px-4 py-3 text-[10px] leading-6 text-[#64727c] shadow-[0_5px_20px_rgba(20,38,52,.05)]"><strong class="text-[#102236]">حساب نمایشی{{ role ? ` ${role.label}` : '' }}</strong><br><span dir="ltr">{{ demoAccount.email }} · {{ demoAccount.password }}</span></div>
             </div>
         </section>
     </main>
