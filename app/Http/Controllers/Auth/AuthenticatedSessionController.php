@@ -12,9 +12,13 @@ use Inertia\Response;
 
 class AuthenticatedSessionController extends Controller
 {
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        return Inertia::render('Auth/Login');
+        $role = $request->query('role');
+
+        return Inertia::render('Auth/Login', [
+            'selectedRole' => in_array($role, ['athlete', 'coach', 'club_admin', 'guardian'], true) ? $role : null,
+        ]);
     }
 
     public function store(Request $request): RedirectResponse

@@ -70,11 +70,12 @@ class OnlinePaymentController extends Controller
         return redirect()->route('online-payment.show', $token)->with('success', 'پرداخت با موفقیت تأیید و ثبت شد.');
     }
 
-    private function invoice(string $token): Invoice { return Invoice::query()->where('payment_token', $token)->with(['club:id,name', 'athlete:id,first_name,last_name'])->firstOrFail(); }
+    private function invoice(string $token): Invoice { return Invoice::query()->where('payment_token', $token)->with(['club:id,name', 'athlete:id,first_name,last_name', 'feePlan:id,frequency'])->firstOrFail(); }
     private function attempt(Invoice $invoice, string $authority): PaymentAttempt { return $invoice->paymentAttempts()->where('authority', $authority)->firstOrFail(); }
     private function invoiceData(Invoice $invoice): array
     {
         $paid = $invoice->paidAmount();
-        return ['token' => $invoice->payment_token, 'club' => $invoice->club->name, 'athlete' => $invoice->athlete->full_name, 'title' => $invoice->title, 'amount' => $invoice->payableAmount(), 'paid' => $paid, 'outstanding' => max(0, $invoice->payableAmount() - $paid), 'due_date' => $invoice->due_date->format('Y-m-d'), 'is_paid' => $invoice->status === 'paid'];
+        $frequency = $invoice->feePlan?->frequency ?? 'monthly';
+        return ['token' => $invoice->payment_token, 'club' => $invoice->club->name, 'athlete' => $invoice->athlete->full_name, 'title' => $invoice->title, 'frequency' => $frequency, 'frequency_label' => $frequency === 'term' ? 'ترمی' : 'ماهانه', 'amount' => $invoice->payableAmount(), 'paid' => $paid, 'outstanding' => max(0, $invoice->payableAmount() - $paid), 'due_date' => $invoice->due_date->format('Y-m-d'), 'is_paid' => $invoice->status === 'paid'];
     }
 }

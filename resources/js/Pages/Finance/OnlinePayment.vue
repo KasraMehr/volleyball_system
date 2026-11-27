@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
 import { AlertCircle, CheckCircle2, CreditCard, LockKeyhole, Volleyball } from '@lucide/vue';
-type Invoice={token:string;club:string;athlete:string;title:string;amount:number;paid:number;outstanding:number;due_date:string;is_paid:boolean};
+type Invoice={token:string;club:string;athlete:string;title:string;frequency:'monthly'|'term';frequency_label:string;amount:number;paid:number;outstanding:number;due_date:string;is_paid:boolean};
 defineProps<{invoice:Invoice;gateway:{name:string;sandbox:boolean}}>();
 const page=usePage();const successMessage=computed(()=>page.props.flash?.success as string|null);const errorMessage=computed(()=>page.props.flash?.error as string|null);const form=useForm({});
 const money=(value:number)=>new Intl.NumberFormat('fa-IR').format(value);

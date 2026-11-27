@@ -14,9 +14,11 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\WorkoutPlanController;
+use App\Http\Controllers\ChatController;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
-Route::redirect('/', '/dashboard');
+Route::get('/', fn () => Inertia::render('Landing'))->name('home');
 
 Route::get('/pay/{token}', [OnlinePaymentController::class, 'show'])->name('online-payment.show');
 Route::post('/pay/{token}', [OnlinePaymentController::class, 'pay'])->name('online-payment.pay');
@@ -30,6 +32,10 @@ Route::middleware('guest')->group(function (): void {
 });
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('/messages', [ChatController::class, 'index'])->name('messages.index');
+    Route::post('/messages', [ChatController::class, 'store'])->name('messages.store');
+    Route::get('/messages/{thread}', [ChatController::class, 'show'])->name('messages.show');
+    Route::post('/messages/{thread}', [ChatController::class, 'send'])->name('messages.send');
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::patch('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::patch('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
@@ -55,6 +61,8 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/athletes/{athlete}/photo', [AthleteController::class, 'photo'])->middleware('role:club_admin,athlete,guardian')->name('athletes.photo');
     Route::middleware('role:club_admin,coach,finance')->group(function (): void {
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/athlete/{athlete}', [ReportController::class, 'athlete'])->name('reports.athlete');
+        Route::get('/reports/athlete/{athlete}/export', [ReportController::class, 'exportAthlete'])->name('reports.athlete.export');
         Route::get('/reports/export/{type}', [ReportController::class, 'export'])->name('reports.export');
         Route::get('/reports/print/{type}', [ReportController::class, 'print'])->name('reports.print');
     });

@@ -25,7 +25,7 @@ class FinanceController extends Controller
         $selected = $profiles->firstWhere('id', $selectedId) ?? $profiles->first();
         $invoices = Invoice::query()->where('club_id', $request->user()->club_id)
             ->when($selected, fn (Builder $query) => $query->where('athlete_id', $selected->id), fn (Builder $query) => $query->whereRaw('1 = 0'))
-            ->with(['athlete.teams:id,name'])
+            ->with(['athlete.teams:id,name', 'feePlan:id,frequency'])
             ->withSum(['payments as paid_amount' => fn (Builder $query) => $query->where('status', 'successful')], 'amount')
             ->orderByDesc('due_date')->get()->map(fn (Invoice $invoice) => $this->invoiceData($invoice));
 
@@ -50,7 +50,7 @@ class FinanceController extends Controller
     {
         $clubId = $request->user()->club_id;
         $invoices = Invoice::query()->where('club_id', $clubId)
-            ->with(['athlete.teams:id,name'])
+            ->with(['athlete.teams:id,name', 'feePlan:id,frequency'])
             ->withSum(['payments as paid_amount' => fn (Builder $query) => $query->where('status', 'successful')], 'amount')
             ->when($request->string('search')->toString(), fn (Builder $query, string $search) => $query->whereHas('athlete', fn (Builder $athlete) => $athlete->where('first_name', 'like', "%{$search}%")->orWhere('last_name', 'like', "%{$search}%")->orWhere('membership_number', 'like', "%{$search}%")))
             ->when($request->integer('team'), fn (Builder $query, int $teamId) => $query->whereHas('athlete.teams', fn (Builder $team) => $team->whereKey($teamId)))
@@ -97,12 +97,13 @@ class FinanceController extends Controller
         $data = $request->validate([
             'team_id' => ['required', Rule::exists('teams', 'id')->where('club_id', $clubId)],
             'title' => ['required', 'string', 'max:120'],
+            'frequency' => ['required', Rule::in(['monthly', 'term'])],
             'amount' => ['required', 'integer', 'min:1000', 'max:1000000000'],
             'due_date' => ['required', 'date'],
         ]);
 
         $count = DB::transaction(function () use ($clubId, $data): int {
-            $plan = FeePlan::create([...$data, 'club_id' => $clubId, 'frequency' => 'monthly', 'is_active' => true]);
+            $plan = FeePlan::create([...$data, 'club_id' => $clubId, 'is_active' => true]);
             $athletes = Team::query()->where('club_id', $clubId)->findOrFail($data['team_id'])->athletes()->where('athletes.is_active', true)->get();
             foreach ($athletes as $athlete) {
                 Invoice::create([
@@ -114,7 +115,9 @@ class FinanceController extends Controller
             return $athletes->count();
         });
 
-        return back()->with('success', "برای {$count} ورزشکار صورتحساب صادر شد.");
+        $frequencyLabel = $data['frequency'] === 'term' ? 'ترمی' : 'ماهانه';
+
+        return back()->with('success', "شهریه {$frequencyLabel} برای {$count} ورزشکار صادر شد.");
     }
 
     public function pay(Request $request, Invoice $invoice): RedirectResponse
@@ -163,6 +166,8 @@ class FinanceController extends Controller
             'id' => $invoice->id, 'title' => $invoice->title, 'amount' => $invoice->amount, 'discount' => $invoice->discount,
             'payable' => $payable, 'paid' => $paid, 'outstanding' => max(0, $payable - $paid),
             'due_date' => $invoice->due_date->format('Y-m-d'), 'status' => $displayStatus, 'payment_token' => $invoice->payment_token,
+            'frequency' => $invoice->feePlan?->frequency ?? 'monthly',
+            'frequency_label' => ($invoice->feePlan?->frequency ?? 'monthly') === 'term' ? 'ترمی' : 'ماهانه',
             'athlete' => ['id' => $invoice->athlete->id, 'name' => $invoice->athlete->full_name, 'membership_number' => $invoice->athlete->membership_number],
             'team' => $invoice->athlete->teams->first()?->name,
         ];

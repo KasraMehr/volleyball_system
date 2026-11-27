@@ -132,13 +132,18 @@ class DatabaseSeeder extends Seeder
             ['U14-M', 'آموزش پایه پاس', '2026-10-21', '15:30', '17:00', 'سالن شماره ۱', 'scheduled'],
         ];
 
+        $sessionNumbers = [];
         foreach ($sampleSessions as $sessionIndex => [$teamCode, $title, $date, $start, $end, $location, $status]) {
             $team = $teams[$teamCode];
+            $sessionNumber = ($sessionNumbers[$teamCode] ?? 0) + 1;
+            $sessionNumbers[$teamCode] = $sessionNumber;
             $session = TrainingSession::query()->updateOrCreate(
-                ['team_id' => $team->id, 'session_date' => $date.' 00:00:00', 'title' => $title],
+                ['team_id' => $team->id, 'session_number' => $sessionNumber],
                 [
                     'club_id' => $club->id,
                     'coach_id' => $team->coaches()->first()?->id,
+                    'title' => 'جلسه '.$sessionNumber,
+                    'session_date' => $date.' 00:00:00',
                     'starts_at' => $start,
                     'ends_at' => $end,
                     'location' => $location,

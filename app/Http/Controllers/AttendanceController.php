@@ -72,6 +72,9 @@ class AttendanceController extends Controller
             'sessions' => $sessions,
             'teams' => $teams->map(fn (Team $team) => ['id' => $team->id, 'name' => $team->name, 'color' => $team->color]),
             'venues' => Venue::query()->where('club_id', $user->club_id)->where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'nextSessionNumbers' => $teams->mapWithKeys(fn (Team $team) => [
+                $team->id => ((int) TrainingSession::query()->where('team_id', $team->id)->max('session_number')) + 1,
+            ]),
             'filters' => $request->only(['team', 'period']),
             'summary' => [
                 'month_sessions' => $monthSessions,
@@ -87,17 +90,18 @@ class AttendanceController extends Controller
         $teamIds = $this->availableTeams($request)->pluck('id')->all();
         $data = $request->validate([
             'team_id' => ['required', Rule::in($teamIds)],
-            'title' => ['required', 'string', 'max:120'],
+            'session_number' => ['required', 'integer', 'min:1', 'max:10000', Rule::unique('training_sessions', 'session_number')->where('team_id', $request->integer('team_id'))],
             'session_date' => ['required', 'date'],
             'starts_at' => ['required', 'date_format:H:i'],
-            'ends_at' => ['nullable', 'date_format:H:i', 'after:starts_at'],
-            'location' => ['nullable', 'string', 'max:120'],
+            'ends_at' => ['required', 'date_format:H:i', 'after:starts_at'],
+            'location' => ['required', 'string', 'max:120'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
         $session = DB::transaction(function () use ($request, $data): TrainingSession {
             $session = TrainingSession::create([
                 ...$data,
+                'title' => 'جلسه '.$data['session_number'],
                 'club_id' => $request->user()->club_id,
                 'coach_id' => $request->user()->hasRole(UserRole::Coach) ? $request->user()->id : null,
                 'status' => 'scheduled',
@@ -186,7 +190,8 @@ class AttendanceController extends Controller
     {
         return [
             'id' => $session->id,
-            'title' => $session->title,
+            'session_number' => $session->session_number,
+            'title' => $session->session_number ? 'جلسه '.$session->session_number : $session->title,
             'session_date' => $session->session_date->format('Y-m-d'),
             'starts_at' => substr($session->starts_at, 0, 5),
             'ends_at' => $session->ends_at ? substr($session->ends_at, 0, 5) : null,

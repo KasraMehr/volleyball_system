@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Models\Athlete;
 use App\Models\AttendanceRecord;
 use App\Models\Invoice;
 use App\Models\Payment;
@@ -32,10 +33,18 @@ class ReportController extends Controller
         $attendance = $canAttendance ? $this->attendanceSummary($user->club_id, $teamIds, $from, $to) : null;
         $finance = $canFinance ? $this->financeSummary($user->club_id, $teamIds, $from, $to) : null;
         $performance = $canPerformance ? $this->performanceSummary($user->club_id, $teamIds, $from, $to) : null;
+        $athletes = $this->athleteScope($user->club_id, $teams->pluck('id')->map(fn ($id) => (int) $id)->all())
+            ->with('teams:id,name')->orderBy('last_name')->orderBy('first_name')->get();
 
         return Inertia::render('Reports/Index', [
             'filters' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), 'team' => $request->integer('team') ?: null],
             'teams' => $teams->map(fn (Team $team) => ['id' => $team->id, 'name' => $team->name]),
+            'athletes' => $athletes->map(fn (Athlete $athlete) => [
+                'id' => $athlete->id,
+                'name' => $athlete->full_name,
+                'membership_number' => $athlete->membership_number,
+                'team' => $athlete->teams->first()?->name,
+            ]),
             'permissions' => ['attendance' => $canAttendance, 'finance' => $canFinance, 'performance' => $canPerformance],
             'summary' => ['attendance' => $attendance, 'finance' => $finance, 'performance' => $performance],
             'teamBreakdown' => $teams->filter(fn (Team $team) => in_array($team->id, $teamIds, true))->map(function (Team $team) use ($user, $from, $to, $canAttendance, $canFinance, $canPerformance): array {
@@ -60,6 +69,42 @@ class ReportController extends Controller
                 'stale_assessments' => $canPerformance ? $this->athleteScope($user->club_id, $teamIds)->where(fn (Builder $query) => $query->whereDoesntHave('performanceAssessments')->orWhereDoesntHave('performanceAssessments', fn (Builder $assessment) => $assessment->whereDate('assessment_date', '>=', today()->subDays(60))))->count() : null,
             ],
         ]);
+    }
+
+    public function athlete(Request $request, Athlete $athlete): Response
+    {
+        $report = $this->athleteReportData($request, $athlete);
+
+        return Inertia::render('Reports/Athlete', [
+            ...$report,
+            'club' => $request->user()->club?->name,
+            'generatedAt' => now()->format('Y-m-d H:i'),
+        ]);
+    }
+
+    public function exportAthlete(Request $request, Athlete $athlete): StreamedResponse
+    {
+        $report = $this->athleteReportData($request, $athlete);
+        $filename = 'athlete-'.$athlete->membership_number.'-'.today()->toDateString().'.csv';
+
+        return response()->streamDownload(function () use ($report): void {
+            $stream = fopen('php://output', 'w');
+            fwrite($stream, "\xEF\xBB\xBF");
+            fputcsv($stream, ['گزارش اختصاصی بازیکن']);
+            foreach ($report['profile'] as $label => $value) {
+                fputcsv($stream, [$label, $value]);
+            }
+            fputcsv($stream, []);
+            foreach ($report['sections'] as $section) {
+                fputcsv($stream, [$section['title']]);
+                fputcsv($stream, $section['headers']);
+                foreach ($section['rows'] as $row) {
+                    fputcsv($stream, $row);
+                }
+                fputcsv($stream, []);
+            }
+            fclose($stream);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function export(Request $request, string $type): StreamedResponse
@@ -135,6 +180,100 @@ class ReportController extends Controller
         }
 
         return ['type' => $type, 'title' => $title, 'headers' => $headers, 'rows' => $rows, 'range' => ['from' => $from->toDateString(), 'to' => $to->toDateString()]];
+    }
+
+    private function athleteReportData(Request $request, Athlete $athlete): array
+    {
+        $user = $request->user();
+        $athlete = Athlete::query()->visibleTo($user)->where('club_id', $user->club_id)->whereKey($athlete->id)
+            ->with('teams:id,name')->firstOrFail();
+        [$from, $to] = $this->dateRange($request);
+        $teamIds = $athlete->teams->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $canAttendance = $user->hasRole(UserRole::ClubAdmin, UserRole::Coach);
+        $canFinance = $user->hasRole(UserRole::ClubAdmin, UserRole::Finance);
+        $canPerformance = $user->hasRole(UserRole::ClubAdmin, UserRole::Coach);
+        $sections = [];
+        $summary = ['attendance' => null, 'finance' => null, 'performance' => null];
+
+        if ($canAttendance) {
+            $records = AttendanceRecord::query()->with('trainingSession.team:id,name')
+                ->where('athlete_id', $athlete->id)
+                ->whereHas('trainingSession', fn (Builder $query) => $query->where('club_id', $user->club_id)->whereIn('team_id', $teamIds)->whereBetween('session_date', [$from, $to]))
+                ->get()->sortByDesc(fn (AttendanceRecord $record) => $record->trainingSession->session_date)->values();
+            $marked = $records->where('status', '!=', 'unmarked')->count();
+            $attended = $records->whereIn('status', ['present', 'late'])->count();
+            $statusLabels = ['present' => 'حاضر', 'late' => 'تاخیر', 'absent' => 'غایب', 'excused' => 'غیبت موجه', 'unmarked' => 'ثبت نشده'];
+            $summary['attendance'] = [
+                'sessions' => $records->count(), 'present' => $records->where('status', 'present')->count(),
+                'late' => $records->where('status', 'late')->count(), 'absent' => $records->where('status', 'absent')->count(),
+                'excused' => $records->where('status', 'excused')->count(), 'rate' => $marked ? (int) round(($attended / $marked) * 100) : 0,
+            ];
+            $sections[] = [
+                'key' => 'attendance', 'title' => 'حضور و غیاب',
+                'headers' => ['تاریخ', 'تیم', 'جلسه', 'وضعیت', 'ساعت ورود', 'یادداشت'],
+                'rows' => $records->map(fn (AttendanceRecord $record) => [
+                    $record->trainingSession->session_date->format('Y-m-d'), $record->trainingSession->team->name,
+                    $record->trainingSession->title, $statusLabels[$record->status] ?? $record->status,
+                    $record->arrival_time ?: '—', $record->note ?: '—',
+                ])->all(),
+            ];
+        }
+
+        if ($canFinance) {
+            $invoices = Invoice::query()->where('club_id', $user->club_id)->where('athlete_id', $athlete->id)
+                ->withSum(['payments as paid_amount' => fn (Builder $query) => $query->where('status', 'successful')], 'amount')
+                ->whereBetween('due_date', [$from, $to])->orderByDesc('due_date')->get();
+            $charged = $invoices->sum(fn (Invoice $invoice) => $invoice->payableAmount());
+            $paid = $invoices->sum(fn (Invoice $invoice) => (int) ($invoice->paid_amount ?? 0));
+            $summary['finance'] = ['charged' => $charged, 'paid' => $paid, 'outstanding' => max(0, $charged - $paid)];
+            $sections[] = [
+                'key' => 'finance', 'title' => 'شهریه و پرداخت‌ها',
+                'headers' => ['صورتحساب', 'مبلغ قابل پرداخت', 'پرداخت‌شده', 'مانده', 'سررسید', 'وضعیت'],
+                'rows' => $invoices->map(function (Invoice $invoice): array {
+                    $paid = (int) ($invoice->paid_amount ?? 0);
+                    $payable = $invoice->payableAmount();
+                    $status = $invoice->status !== 'paid' && $invoice->due_date->isPast() ? 'معوق' : match ($invoice->status) { 'paid' => 'تسویه', 'partial' => 'پرداخت ناقص', default => 'پرداخت نشده' };
+                    return [$invoice->title, $payable, $paid, max(0, $payable - $paid), $invoice->due_date->format('Y-m-d'), $status];
+                })->all(),
+            ];
+        }
+
+        if ($canPerformance) {
+            $assessments = PerformanceAssessment::query()->where('club_id', $user->club_id)->where('athlete_id', $athlete->id)
+                ->with('recorder:id,name')->whereBetween('assessment_date', [$from, $to])->orderByDesc('assessment_date')->get();
+            $latest = $assessments->first();
+            $oldest = $assessments->last();
+            $summary['performance'] = [
+                'count' => $assessments->count(), 'latest_date' => $latest?->assessment_date?->format('Y-m-d'),
+                'vertical_jump' => $latest?->vertical_jump_cm,
+                'jump_change' => $latest && $oldest ? round((float) $latest->vertical_jump_cm - (float) $oldest->vertical_jump_cm, 1) : null,
+            ];
+            $sections[] = [
+                'key' => 'performance', 'title' => 'رکوردهای ورزشی',
+                'headers' => ['تاریخ', 'قد', 'وزن', 'پرش عمودی', 'دسترسی اسپک', 'دسترسی دفاع', 'چابکی', 'یادداشت مربی'],
+                'rows' => $assessments->map(fn (PerformanceAssessment $assessment) => [
+                    $assessment->assessment_date->format('Y-m-d'), $assessment->height_cm ?: '—', $assessment->weight_kg ?: '—',
+                    $assessment->vertical_jump_cm ?: '—', $assessment->spike_reach_cm ?: '—', $assessment->block_reach_cm ?: '—',
+                    $assessment->agility_seconds ?: '—', $assessment->coach_notes ?: '—',
+                ])->all(),
+            ];
+        }
+
+        return [
+            'title' => 'گزارش اختصاصی '.$athlete->full_name,
+            'profile' => [
+                'نام بازیکن' => $athlete->full_name,
+                'کد عضویت' => $athlete->membership_number,
+                'تیم' => $athlete->teams->pluck('name')->join('، ') ?: '—',
+                'پست' => $athlete->position ?: '—',
+                'شماره پیراهن' => $athlete->jersey_number ?: '—',
+                'تاریخ تولد' => $athlete->birth_date?->format('Y-m-d') ?: '—',
+            ],
+            'athlete' => ['id' => $athlete->id, 'name' => $athlete->full_name, 'membership_number' => $athlete->membership_number],
+            'range' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
+            'summary' => $summary,
+            'sections' => $sections,
+        ];
     }
 
     private function attendanceSummary(int $clubId, array $teamIds, Carbon $from, Carbon $to): array
