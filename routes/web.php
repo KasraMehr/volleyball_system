@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\AthleteRegistrationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\AthleteController;
 use App\Http\Controllers\TeamController;
@@ -14,9 +15,11 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\WorkoutPlanController;
+use App\Http\Controllers\ChatController;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
-Route::redirect('/', '/dashboard');
+Route::get('/', fn () => Inertia::render('Landing'))->name('home');
 
 Route::get('/pay/{token}', [OnlinePaymentController::class, 'show'])->name('online-payment.show');
 Route::post('/pay/{token}', [OnlinePaymentController::class, 'pay'])->name('online-payment.pay');
@@ -25,11 +28,17 @@ Route::get('/pay/{token}/sandbox/{authority}', [OnlinePaymentController::class, 
 Route::post('/pay/{token}/sandbox/{authority}', [OnlinePaymentController::class, 'sandboxComplete'])->name('online-payment.sandbox.complete');
 
 Route::middleware('guest')->group(function (): void {
+    Route::get('/register/athlete', [AthleteRegistrationController::class, 'create'])->name('athlete.register');
+    Route::post('/register/athlete', [AthleteRegistrationController::class, 'store'])->middleware('throttle:5,1')->name('athlete.register.store');
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
-    Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
 });
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('/messages', [ChatController::class, 'index'])->name('messages.index');
+    Route::post('/messages', [ChatController::class, 'store'])->name('messages.store');
+    Route::get('/messages/{thread}', [ChatController::class, 'show'])->name('messages.show');
+    Route::post('/messages/{thread}', [ChatController::class, 'send'])->name('messages.send');
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::patch('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::patch('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
@@ -55,6 +64,8 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/athletes/{athlete}/photo', [AthleteController::class, 'photo'])->middleware('role:club_admin,athlete,guardian')->name('athletes.photo');
     Route::middleware('role:club_admin,coach,finance')->group(function (): void {
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/athlete/{athlete}', [ReportController::class, 'athlete'])->name('reports.athlete');
+        Route::get('/reports/athlete/{athlete}/export', [ReportController::class, 'exportAthlete'])->name('reports.athlete.export');
         Route::get('/reports/export/{type}', [ReportController::class, 'export'])->name('reports.export');
         Route::get('/reports/print/{type}', [ReportController::class, 'print'])->name('reports.print');
     });
@@ -82,6 +93,7 @@ Route::middleware('auth')->group(function (): void {
         Route::patch('/settings/seasons/{season}/activate', [ClubSettingsController::class, 'activateSeason'])->name('settings.seasons.activate');
         Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
         Route::post('/users', [UserManagementController::class, 'store'])->name('users.store');
+        Route::patch('/users/{user}/phone', [UserManagementController::class, 'updatePhone'])->name('users.phone');
         Route::patch('/users/{user}/toggle', [UserManagementController::class, 'toggle'])->name('users.toggle');
         Route::post('/athletes', [AthleteController::class, 'store'])->name('athletes.store');
         Route::put('/athletes/{athlete}', [AthleteController::class, 'update'])->name('athletes.update');

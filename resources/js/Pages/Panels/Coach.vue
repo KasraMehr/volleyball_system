@@ -1,48 +1,24 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+import { Link } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
-import { ArrowLeft, BarChart3, CalendarClock, ChevronLeft, ClipboardCheck, Ruler, UsersRound } from '@lucide/vue';
-
+import { ArrowLeft, CalendarDays, ChevronLeft, ClipboardCheck, Dumbbell, Ruler, TrendingUp, Volleyball } from '@lucide/vue';
 type Team = { id: number; name: string; athletes_count: number; is_head_coach: boolean };
 type Athlete = { id: number; name: string; number: number | null; position: string | null; team: string | null };
-const props = defineProps<{ coach?: { name: string }; teams?: Team[]; athletes?: Athlete[] }>();
-const attendance = ['۹۴٪', '۹۱٪', '۸۷٪', '۹۶٪', '۹۲٪', '۸۹٪'];
+type Session = { id: number; title: string; date: string; time: string; location: string | null; team: string; color: string };
+const props = defineProps<{ coach: { name: string }; teams: Team[]; athletes: Athlete[]; stats: { athletes: number; attendance_rate: number; stale_assessments: number }; sessions: Session[] }>();
+const nextSession = computed(() => props.sessions[0]);
+const dateLabel = (date: string) => new Intl.DateTimeFormat('fa-IR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${date}T12:00:00`));
 </script>
-
 <template>
-    <AppLayout title="پنل مربی" :eyebrow="`${props.teams?.[0]?.name || 'تیم مربی'} · ${props.coach?.name || 'مربی'}`" active="coach">
-        <section class="coach-hero mb-5">
-            <div class="flex flex-col gap-7 md:flex-row md:items-end md:justify-between">
-                <div><p class="section-kicker">تمرین بعدی</p><h2 class="mt-3 text-2xl font-black text-white">امروز · ساعت ۱۷:۳۰</h2><p class="mt-2 text-xs text-[#bdcad4]">سالن شماره ۲ · ۹۰ دقیقه · تمرین دریافت و حمله</p></div>
-                <button class="primary-sport-button"><ClipboardCheck :size="19" /> شروع حضور و غیاب <ArrowLeft :size="17" /></button>
-            </div>
-            <div class="mt-7 grid grid-cols-3 border-t border-white/15 pt-5">
-                <div><strong class="coach-number">{{ props.teams?.reduce((sum, team) => sum + team.athletes_count, 0) || 0 }}</strong><span class="coach-label">ورزشکار در دسترس</span></div>
-                <div class="border-x border-white/15 px-4"><strong class="coach-number">۹۱٪</strong><span class="coach-label">حضور این ماه</span></div>
-                <div class="pr-4"><strong class="coach-number">۴</strong><span class="coach-label">نیازمند پیگیری</span></div>
-            </div>
-        </section>
-
-        <section class="grid gap-5 xl:grid-cols-[1.35fr_0.65fr]">
-            <article class="panel-flat">
-                <header class="panel-head"><div><h3>بازیکنان تیم</h3><p>فهرست فعال فصل ۱۴۰۵</p></div><button class="text-link">مشاهده همه <ArrowLeft :size="14" /></button></header>
-                <div class="overflow-x-auto">
-                    <table class="sport-table">
-                        <thead><tr><th>بازیکن</th><th>پست</th><th>حضور</th><th>وضعیت</th><th /></tr></thead>
-                        <tbody><tr v-for="(athlete, index) in props.athletes || []" :key="athlete.id"><td><div class="flex items-center gap-3"><span class="jersey-no">{{ athlete.number || '—' }}</span><strong>{{ athlete.name }}</strong></div></td><td>{{ athlete.position || 'ثبت نشده' }}</td><td class="font-black">{{ attendance[index % attendance.length] }}</td><td><span :class="index === 2 ? 'tag-warn' : 'tag-ok'">{{ index === 2 ? 'پیگیری' : 'آماده' }}</span></td><td><button class="row-action"><ChevronLeft :size="16" /></button></td></tr></tbody>
-                    </table>
-                </div>
-            </article>
-
-            <div class="space-y-5">
-                <article class="panel-flat p-5"><p class="section-kicker">برنامه این هفته</p><div class="mt-4 space-y-4"><div class="mini-plan"><span>شنبه</span><strong>تمرین تکنیکی</strong><small>۱۷:۳۰</small></div><div class="mini-plan mini-plan-active"><span>دوشنبه</span><strong>دریافت و حمله</strong><small>۱۷:۳۰</small></div><div class="mini-plan"><span>چهارشنبه</span><strong>بازی تمرینی</strong><small>۱۸:۰۰</small></div></div></article>
-                <article class="panel-flat p-5"><div class="flex items-start gap-3"><div class="quick-icon"><Ruler :size="19" /></div><div><h3 class="text-xs font-black">ارزیابی‌های عقب‌افتاده</h3><p class="mt-1.5 text-[10px] leading-5 text-[#74818a]">رکورد پرش ۴ بازیکن بیش از ۶۰ روز است که ثبت نشده.</p><button class="mt-3 text-[10px] font-black text-[#d96528]">ثبت رکوردها</button></div></div></article>
-            </div>
-        </section>
-
-        <section class="mt-5 grid gap-5 md:grid-cols-3">
-            <article class="coach-action"><UsersRound :size="20" /><strong>ترکیب تیم</strong><span>پست‌ها و شماره پیراهن</span></article>
-            <article class="coach-action"><BarChart3 :size="20" /><strong>روند عملکرد</strong><span>مقایسه رکوردهای بازیکنان</span></article>
-            <article class="coach-action"><CalendarClock :size="20" /><strong>برنامه تمرین</strong><span>جلسات و اهداف هفتگی</span></article>
-        </section>
-    </AppLayout>
+  <AppLayout title="پنل مربی" :eyebrow="`${teams[0]?.name || 'تیم‌های من'} · ${coach.name}`" active="coach">
+    <section class="coach-hero coach-hero-refined mb-5"><div class="coach-hero-art" />
+      <div class="relative z-10 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between"><div class="max-w-2xl"><p class="coach-eyebrow"><Volleyball :size="16" /> فضای کاری مربی</p><h2 class="mt-4 text-2xl font-black leading-relaxed text-white md:text-3xl">{{ nextSession ? nextSession.title : 'برای جلسه بعدی آماده شو' }}</h2><p class="mt-2 text-xs leading-7 text-[#b8cad7]">{{ nextSession ? `${dateLabel(nextSession.date)} · ${nextSession.time} · ${nextSession.team}${nextSession.location ? ` · ${nextSession.location}` : ''}` : 'هنوز جلسه آینده‌ای برای تیم‌های شما ثبت نشده است.' }}</p></div><Link :href="nextSession ? `/attendance/${nextSession.id}` : '/attendance'" class="primary-sport-button justify-center"><ClipboardCheck :size="18" />{{ nextSession ? 'ثبت حضور جلسه' : 'مدیریت جلسه‌ها' }}<ArrowLeft :size="17" /></Link></div>
+      <div class="relative z-10 mt-8 grid grid-cols-3 gap-2 border-t border-white/15 pt-5"><div><strong class="coach-number">{{ stats.athletes }}</strong><span class="coach-label">ورزشکار فعال</span></div><div class="border-x border-white/15 px-4"><strong class="coach-number">{{ stats.attendance_rate }}٪</strong><span class="coach-label">حضور این ماه</span></div><div class="pr-4"><strong class="coach-number">{{ stats.stale_assessments }}</strong><span class="coach-label">ارزیابی نیازمند پیگیری</span></div></div>
+    </section>
+    <section class="grid gap-5 xl:grid-cols-[1.35fr_.75fr]"><article class="panel-flat coach-panel"><header class="panel-head"><div><h3>بازیکنان من</h3><p>دسترسی سریع به پرونده و عملکرد</p></div><Link href="/athletes" class="text-link">همه ورزشکاران <ArrowLeft :size="14" /></Link></header><div v-if="athletes.length" class="coach-roster"><Link v-for="athlete in athletes" :key="athlete.id" :href="`/athletes/${athlete.id}`" class="coach-roster-row"><span class="coach-jersey">{{ athlete.number ?? '—' }}</span><span class="min-w-0 flex-1"><strong>{{ athlete.name }}</strong><small>{{ athlete.team || 'بدون تیم' }} · {{ athlete.position || 'پست ثبت نشده' }}</small></span><ChevronLeft :size="18" class="text-slate-400" /></Link></div><p v-else class="coach-empty">هنوز ورزشکاری در تیم‌های شما ثبت نشده است.</p></article>
+      <div class="space-y-5"><article class="panel-flat coach-panel"><header class="panel-head"><div><h3>جلسه‌های پیش رو</h3><p>برنامه ثبت‌شده تیم‌های شما</p></div><CalendarDays :size="18" class="text-amber-500" /></header><div v-if="sessions.length" class="coach-session-list"><Link v-for="session in sessions" :key="session.id" :href="`/attendance/${session.id}`" class="coach-session"><i :style="{ background: session.color || '#f59e0b' }"/><span><strong>{{ session.title }}</strong><small>{{ dateLabel(session.date) }} · {{ session.time }} · {{ session.team }}</small></span><ChevronLeft :size="16" /></Link></div><p v-else class="coach-empty">جلسه آینده‌ای ثبت نشده است.</p></article><Link href="/assessments" class="coach-followup"><span><Ruler :size="20" /></span><span><strong>ارزیابی عملکرد</strong><small>{{ stats.stale_assessments }} ورزشکار در ۶۰ روز گذشته ارزیابی نشده‌اند</small></span><ArrowLeft :size="17" /></Link></div>
+    </section>
+    <section class="mt-5 grid gap-3 md:grid-cols-3"><Link href="/training-plans" class="coach-action coach-action-refined"><Dumbbell :size="21" /><strong>برنامه تمرینی</strong><span>ساخت و پیگیری حرکت‌ها</span><ArrowLeft :size="15" class="coach-action-arrow" /></Link><Link href="/attendance" class="coach-action coach-action-refined"><ClipboardCheck :size="21" /><strong>حضور و غیاب</strong><span>جلسه‌ها و وضعیت بازیکنان</span><ArrowLeft :size="15" class="coach-action-arrow" /></Link><Link href="/reports" class="coach-action coach-action-refined"><TrendingUp :size="21" /><strong>گزارش تیم</strong><span>روند حضور و عملکرد</span><ArrowLeft :size="15" class="coach-action-arrow" /></Link></section>
+  </AppLayout>
 </template>

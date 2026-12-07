@@ -95,6 +95,19 @@ class DashboardController extends Controller
                 'team' => $athlete->teams->first()?->name,
             ]);
 
+        $teamIds = $teams->pluck('id');
+        $sessions = TrainingSession::query()->where('club_id', $coach->club_id)
+            ->whereIn('team_id', $teamIds)->whereDate('session_date', '>=', today())
+            ->with('team:id,name,color')->orderBy('session_date')->orderBy('starts_at')->limit(4)->get();
+        $records = AttendanceRecord::query()->whereHas('trainingSession', fn (Builder $query) => $query
+            ->whereIn('team_id', $teamIds)->whereBetween('session_date', [now()->startOfMonth(), now()->endOfMonth()]))
+            ->where('status', '!=', 'unmarked');
+        $recordCount = (clone $records)->count();
+        $presentCount = (clone $records)->whereIn('status', ['present', 'late'])->count();
+        $staleAssessments = Athlete::query()->visibleTo($coach)->where('is_active', true)
+            ->whereDoesntHave('performanceAssessments', fn (Builder $query) => $query->whereDate('assessment_date', '>=', today()->subDays(60)))
+            ->count();
+
         return Inertia::render('Panels/Coach', [
             'coach' => ['name' => $coach->name],
             'teams' => $teams->map(fn ($team) => [
@@ -104,6 +117,18 @@ class DashboardController extends Controller
                 'is_head_coach' => (bool) $team->pivot->is_head_coach,
             ]),
             'athletes' => $athletes,
+            'stats' => [
+                'athletes' => Athlete::query()->visibleTo($coach)->where('is_active', true)->count(),
+                'attendance_rate' => $recordCount ? (int) round($presentCount / $recordCount * 100) : 0,
+                'stale_assessments' => $staleAssessments,
+            ],
+            'sessions' => $sessions->map(fn (TrainingSession $session) => [
+                'id' => $session->id, 'title' => $session->title,
+                'date' => $session->session_date->toDateString(),
+                'time' => substr($session->starts_at, 0, 5),
+                'location' => $session->location, 'team' => $session->team->name,
+                'color' => $session->team->color,
+            ]),
         ]);
     }
 
@@ -166,8 +191,8 @@ class DashboardController extends Controller
                 'outstanding' => max(0, $invoice->payableAmount() - (int) ($invoice->paid_amount ?? 0)),
                 'due_date' => $invoice->due_date->format('Y-m-d'),
             ] : null,
-            'paymentHref' => $user->hasRole(UserRole::ClubAdmin) ? '/finance' : '/my-payments',
-            'performanceHref' => $user->hasRole(UserRole::ClubAdmin) && $athlete ? '/assessments/'.$athlete->id : '/my-performance',
+            'paymentHref' => $user->hasRole(UserRole::ClubAdmin) ? '/finance' : '/my-payments'.($athlete ? '?athlete='.$athlete->id : ''),
+            'performanceHref' => $user->hasRole(UserRole::ClubAdmin) && $athlete ? '/assessments/'.$athlete->id : '/my-performance'.($athlete ? '?athlete='.$athlete->id : ''),
         ]);
     }
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { router } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import { Activity, AlertTriangle, Banknote, CalendarCheck, Download, FileText, Printer, Ruler, TrendingUp, UsersRound } from '@lucide/vue';
@@ -8,6 +8,7 @@ type TeamRow = { id:number; name:string; athletes:number; attendance_rate:number
 const props = defineProps<{
     filters:{ from:string; to:string; team:number|null };
     teams:Array<{id:number;name:string}>;
+    athletes:Array<{id:number;name:string;membership_number:string;team:string|null}>;
     permissions:{attendance:boolean;finance:boolean;performance:boolean};
     summary:{ attendance:null|{sessions:number;marked:number;present:number;absent:number;excused:number;rate:number}; finance:null|{charged:number;collected:number;outstanding:number;rate:number}; performance:null|{count:number;athletes:number;avg_jump:number;avg_spike:number} };
     teamBreakdown:TeamRow[];
@@ -15,7 +16,9 @@ const props = defineProps<{
 }>();
 
 const form = reactive({ from: props.filters.from, to: props.filters.to, team: props.filters.team || '' });
+const selectedAthlete = ref<number|string>(props.athletes[0]?.id || '');
 const query = computed(() => new URLSearchParams({ from: props.filters.from, to: props.filters.to, ...(props.filters.team ? { team: String(props.filters.team) } : {}) }).toString());
+const athleteQuery = computed(() => new URLSearchParams({ from: props.filters.from, to: props.filters.to }).toString());
 const money = (value:number|null) => value === null ? '—' : new Intl.NumberFormat('fa-IR').format(value) + ' تومان';
 const number = (value:number|null|undefined) => value === null || value === undefined ? '—' : new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 1 }).format(value);
 const applyFilters = () => router.get('/reports', form, { preserveState: true, preserveScroll: true });
@@ -39,6 +42,18 @@ const reports = computed(() => [
             <label class="form-label">تیم<select v-model="form.team" class="form-input"><option value="">همه تیم‌های مجاز</option><option v-for="team in teams" :key="team.id" :value="team.id">{{ team.name }}</option></select></label>
             <button class="primary-sport-button h-[41px]" type="submit"><TrendingUp :size="16" /> به‌روزرسانی گزارش</button>
         </form>
+
+        <section class="mt-5 border border-[#d9dfe1] bg-white p-5">
+            <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+                <div class="max-w-xl"><p class="section-kicker">گزارش اختصاصی بازیکن</p><h3 class="mt-2 text-sm font-black">پرونده یک بازیکن را جداگانه دریافت کنید</h3><p class="mt-2 text-[9px] leading-6 text-[#74818a]">خروجی شامل اطلاعات هویتی، حضور، شهریه و رکوردهای قابل مشاهده برای نقش شماست.</p></div>
+                <div class="grid min-w-0 gap-2 sm:grid-cols-[minmax(230px,1fr)_auto_auto]">
+                    <label class="form-label">بازیکن<select v-model="selectedAthlete" class="form-input"><option v-for="athlete in athletes" :key="athlete.id" :value="athlete.id">{{ athlete.name }} · {{ athlete.team || 'بدون تیم' }} · {{ athlete.membership_number }}</option></select></label>
+                    <a class="secondary-button h-[41px] self-end" :class="{'pointer-events-none opacity-40':!selectedAthlete}" target="_blank" :href="selectedAthlete ? `/reports/athlete/${selectedAthlete}?${athleteQuery}` : '#'"><Printer :size="14"/> مشاهده و چاپ</a>
+                    <a class="primary-sport-button h-[41px] self-end" :class="{'pointer-events-none opacity-40':!selectedAthlete}" :href="selectedAthlete ? `/reports/athlete/${selectedAthlete}/export?${athleteQuery}` : '#'"><Download :size="14"/> دریافت CSV</a>
+                </div>
+            </div>
+            <p v-if="!athletes.length" class="mt-4 border-r-2 border-[#e87532] bg-[#fff8f2] p-3 text-[9px] text-[#8a5a3d]">بازیکنی در تیم‌های مجاز شما وجود ندارد.</p>
+        </section>
 
         <div class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <article v-if="summary.attendance" class="report-stat"><CalendarCheck :size="21"/><span>نرخ حضور</span><strong>{{ number(summary.attendance.rate) }}٪</strong><small>{{ number(summary.attendance.sessions) }} جلسه · {{ number(summary.attendance.marked) }} ثبت</small></article>

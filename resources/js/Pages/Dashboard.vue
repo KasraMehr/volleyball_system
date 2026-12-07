@@ -31,6 +31,7 @@ const todayLabel = new Intl.DateTimeFormat('fa-IR', { weekday: 'long', day: 'num
                     <div class="mb-5 flex items-center gap-2 text-[11px] font-bold text-[#ef8b4a]"><span class="size-2 bg-[#ef8b4a]" /> وضعیت امروز باشگاه</div>
                     <h2 class="max-w-2xl text-2xl font-black leading-[1.55] text-white md:text-3xl">{{ stats.today_sessions }} جلسه تمرینی؛<br class="hidden sm:block"> برنامه امروز باشگاه آماده است.</h2>
                     <p class="mt-3 text-xs leading-6 text-[#b9c8d5]">نمای زنده از اطلاعات ثبت‌شده در سامانه</p>
+                    <div class="mt-5 flex flex-wrap gap-2"><Link href="/attendance" class="dashboard-hero-link"><CalendarDays :size="16" /> مدیریت جلسه‌ها <ArrowLeft :size="14" /></Link><Link href="/reports" class="dashboard-hero-link dashboard-hero-link-secondary">گزارش باشگاه <ArrowLeft :size="14" /></Link></div>
                 </div>
                 <div class="grid grid-cols-3 border border-white/15 bg-[#0c2b46]">
                     <div class="score-cell"><strong>{{ stats.athletes }}</strong><span>ورزشکار فعال</span></div>

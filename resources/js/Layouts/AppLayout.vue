@@ -11,6 +11,7 @@ import {
     History,
     LogOut,
     Menu,
+    MessageCircle,
     Search,
     Settings,
     ShieldCheck,
@@ -28,12 +29,14 @@ const props = withDefaults(defineProps<{
 }>(), { active: 'manager' });
 
 const mobileMenuOpen = ref(false);
+const athleteSearch = ref('');
 const page = usePage();
 const user = computed(() => page.props.auth?.user as { name?: string; role?: string; role_label?: string; unread_notifications?: number } | null);
 const currentPath = computed(() => page.url.split('?')[0]);
+const isModuleActive = (href: string) => currentPath.value === href || (href === '/dashboard' && currentPath.value === '/coach');
 
 const modules = [
-    { label: 'نمای باشگاه', icon: LayoutDashboard, href: '/dashboard', roles: ['club_admin', 'finance', 'coach', 'athlete', 'guardian'] },
+    { label: 'خانه', icon: LayoutDashboard, href: '/dashboard', roles: ['club_admin', 'finance', 'coach', 'athlete', 'guardian'] },
     { label: 'کاربران و دسترسی', icon: UserCog, href: '/users', roles: ['club_admin'] },
     { label: 'ورزشکاران', icon: UsersRound, href: '/athletes', roles: ['club_admin', 'coach', 'finance'] },
     { label: 'تیم‌ها و رده‌ها', icon: Volleyball, href: '/teams', roles: ['club_admin'] },
@@ -45,6 +48,7 @@ const modules = [
     { label: 'رکوردهای من', icon: ChartNoAxesCombined, href: '/my-performance', roles: ['athlete', 'guardian'] },
     { label: 'گزارش‌ها', icon: Activity, href: '/reports', roles: ['club_admin', 'coach', 'finance'] },
     { label: 'اعلان‌ها', icon: Bell, href: '/notifications', roles: ['club_admin', 'finance', 'coach', 'athlete', 'guardian'] },
+    { label: 'گفت‌وگوها', icon: MessageCircle, href: '/messages', roles: ['club_admin', 'coach', 'athlete', 'guardian'] },
     { label: 'تاریخچه فعالیت', icon: History, href: '/activity-log', roles: ['club_admin'] },
     { label: 'تنظیمات باشگاه', icon: Settings, href: '/settings', roles: ['club_admin'] },
 ];
@@ -61,11 +65,11 @@ const visibleModules = computed(() => modules.filter(m => m.roles.includes(user.
 const mobileModules = computed(() => {
     const role = user.value?.role || '';
     const paths: Record<string, string[]> = {
-        club_admin: ['/dashboard', '/athletes', '/attendance', '/finance', '/notifications'],
-        coach: ['/coach', '/athletes', '/attendance', '/training-plans', '/notifications'],
+        club_admin: ['/dashboard', '/athletes', '/attendance', '/finance', '/messages'],
+        coach: ['/dashboard', '/athletes', '/attendance', '/training-plans', '/messages'],
         finance: ['/dashboard', '/athletes', '/finance', '/reports', '/notifications'],
-        athlete: ['/athlete', '/my-payments', '/my-performance', '/notifications'],
-        guardian: ['/athlete', '/my-payments', '/my-performance', '/notifications'],
+        athlete: ['/dashboard', '/my-payments', '/my-performance', '/messages'],
+        guardian: ['/dashboard', '/my-payments', '/my-performance', '/messages'],
     };
     return (paths[role] || ['/dashboard', '/notifications'])
         .map(path => modules.find(m => m.href === path))
@@ -118,19 +122,19 @@ const initials = computed(() => (user.value?.name || '؟').trim().slice(0, 1));
                             :key="item.label"
                             :href="item.href"
                             class="group relative flex items-center gap-3 px-5 py-3 text-[13px] font-medium transition"
-                            :class="currentPath === item.href
+                            :class="isModuleActive(item.href)
                                 ? 'bg-sky-400/10 text-white'
                                 : 'text-slate-300/90 hover:bg-white/[0.04] hover:text-white'"
                         >
                             <span
                                 class="absolute inset-y-0 right-0 w-[3px] bg-amber-400 transition-all"
-                                :class="currentPath === item.href ? 'opacity-100' : 'opacity-0 group-hover:opacity-30'"
+                                :class="isModuleActive(item.href) ? 'opacity-100' : 'opacity-0 group-hover:opacity-30'"
                             />
                             <component
                                 :is="item.icon"
                                 :size="18"
                                 stroke-width="1.8"
-                                :class="currentPath === item.href ? 'text-amber-400' : 'text-sky-400/60 group-hover:text-sky-300'"
+                                :class="isModuleActive(item.href) ? 'text-amber-400' : 'text-sky-400/60 group-hover:text-sky-300'"
                             />
                             <span class="flex-1">{{ item.label }}</span>
                         </Link>
@@ -200,13 +204,15 @@ const initials = computed(() => (user.value?.name || '؟').trim().slice(0, 1));
                     <h1 class="mt-0.5 truncate text-xl font-extrabold text-[#0b1e3d]">{{ title }}</h1>
                 </div>
 
-                <div class="relative hidden w-full max-w-xs md:block">
+                <form action="/athletes" method="get" class="relative hidden w-full max-w-xs md:block">
                     <Search class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400" :size="17" />
                     <input
+                        v-model="athleteSearch"
+                        name="search"
                         class="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-3 pr-10 text-sm shadow-sm outline-none transition placeholder:text-slate-400 focus:border-sky-600 focus:ring-4 focus:ring-sky-600/10"
-                        placeholder="جست‌وجو در باشگاه..."
+                        placeholder="نام ورزشکار؛ برای جست‌وجو Enter بزنید"
                     />
-                </div>
+                </form>
 
                 <Link
                     href="/notifications"
@@ -242,7 +248,7 @@ const initials = computed(() => (user.value?.name || '؟').trim().slice(0, 1));
                 :key="item.href"
                 :href="item.href"
                 class="relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-[11px] font-semibold transition"
-                :class="currentPath === item.href
+                :class="isModuleActive(item.href)
                     ? 'bg-[#0b1e3d] text-white shadow-md'
                     : 'text-slate-500 active:bg-slate-100'"
             >
