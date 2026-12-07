@@ -119,7 +119,9 @@ class AthleteController extends Controller
     public function toggle(Request $request, Athlete $athlete): RedirectResponse
     {
         $this->authorizeManager($request, $athlete);
-        $athlete->update(['is_active' => ! $athlete->is_active]);
+        $active = ! $athlete->is_active;
+        $athlete->update(['is_active' => $active]);
+        $athlete->user?->update(['is_active' => $active]);
 
         return back()->with('success', 'وضعیت عضویت ورزشکار تغییر کرد.');
     }

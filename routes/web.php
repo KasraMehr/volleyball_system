@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\AthleteRegistrationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\AthleteController;
 use App\Http\Controllers\TeamController;
@@ -27,8 +28,10 @@ Route::get('/pay/{token}/sandbox/{authority}', [OnlinePaymentController::class, 
 Route::post('/pay/{token}/sandbox/{authority}', [OnlinePaymentController::class, 'sandboxComplete'])->name('online-payment.sandbox.complete');
 
 Route::middleware('guest')->group(function (): void {
+    Route::get('/register/athlete', [AthleteRegistrationController::class, 'create'])->name('athlete.register');
+    Route::post('/register/athlete', [AthleteRegistrationController::class, 'store'])->middleware('throttle:5,1')->name('athlete.register.store');
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
-    Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
 });
 
 Route::middleware('auth')->group(function (): void {
@@ -90,6 +93,7 @@ Route::middleware('auth')->group(function (): void {
         Route::patch('/settings/seasons/{season}/activate', [ClubSettingsController::class, 'activateSeason'])->name('settings.seasons.activate');
         Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
         Route::post('/users', [UserManagementController::class, 'store'])->name('users.store');
+        Route::patch('/users/{user}/phone', [UserManagementController::class, 'updatePhone'])->name('users.phone');
         Route::patch('/users/{user}/toggle', [UserManagementController::class, 'toggle'])->name('users.toggle');
         Route::post('/athletes', [AthleteController::class, 'store'])->name('athletes.store');
         Route::put('/athletes/{athlete}', [AthleteController::class, 'update'])->name('athletes.update');

@@ -94,6 +94,7 @@ const features = [
                         <div class="role-link">{{ signedIn ? 'رفتن به پنل' : `ورود به عنوان ${role.title}` }} <ArrowLeft :size="17" /></div>
                     </a>
                 </div>
+                <a v-if="!signedIn" href="/register/athlete" class="mt-6 inline-flex items-center gap-2 font-bold text-[#d3692c]">ورزشکار جدید هستی؟ ثبت‌نام کن <ArrowLeft :size="17" /></a>
                 <div class="roles-foot"><ShieldCheck :size="18" /><span>دسترسی هر نقش به اطلاعات و گفت‌وگوهای مرتبط با همان نقش محدود شده است.</span></div>
             </section>
 

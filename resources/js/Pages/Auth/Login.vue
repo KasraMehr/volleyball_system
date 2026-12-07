@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
-import { ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, Volleyball } from '@lucide/vue';
+import { Head, useForm, usePage } from '@inertiajs/vue3';
+import { ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole, Phone, ShieldCheck, Volleyball } from '@lucide/vue';
 import { computed, ref } from 'vue';
 
-const props = defineProps<{ selectedRole?: 'athlete' | 'coach' | 'club_admin' | 'guardian' | null; demoAccount?: { email: string; password: string } | null }>();
+const props = defineProps<{ selectedRole?: 'athlete' | 'coach' | 'club_admin' | 'guardian' | null; demoAccount?: { phone: string; password: string } | null }>();
 const roleDetails = {
     athlete: { label: 'ورزشکار' },
     coach: { label: 'مربی' },
@@ -12,7 +12,9 @@ const roleDetails = {
 };
 const role = computed(() => props.selectedRole ? roleDetails[props.selectedRole] : null);
 const showPassword = ref(false);
-const form = useForm({ email: props.demoAccount?.email ?? '', password: props.demoAccount?.password ?? '', remember: true });
+const page = usePage();
+const successMessage = computed(() => page.props.flash?.success as string | null);
+const form = useForm({ phone: props.demoAccount?.phone ?? '', password: props.demoAccount?.password ?? '', remember: true });
 const submit = () => form.post('/login', { onFinish: () => form.reset('password') });
 </script>
 
@@ -38,13 +40,15 @@ const submit = () => form.post('/login', { onFinish: () => form.reset('password'
                 <p class="section-kicker">{{ role ? `ورود ${role.label}` : 'ورود اعضای باشگاه' }}</p>
                 <h2 class="mt-3 text-2xl font-black text-[#102236]">خوش آمدید</h2>
                 <p class="mt-2 text-xs leading-6 text-[#74818a]">برای ادامه، اطلاعات حساب کاربری خود را وارد کنید.</p>
+                <p v-if="successMessage" class="mt-4 border-r-4 border-[#247c62] bg-[#edf7f1] p-3 text-xs leading-6 text-[#236b54]">{{ successMessage }}</p>
                 <form class="mt-8 space-y-5" @submit.prevent="submit">
-                    <div><label class="mb-2 block text-[10px] font-black text-[#41525e]">ایمیل</label><div class="relative"><Mail class="absolute right-4 top-1/2 -translate-y-1/2 text-[#8b969e]" :size="17" /><input v-model="form.email" type="email" class="field" autocomplete="email"></div><p v-if="form.errors.email" class="mt-2 text-[10px] font-bold text-[#b84934]">{{ form.errors.email }}</p></div>
+                    <div><label class="mb-2 block text-[10px] font-black text-[#41525e]">شماره همراه</label><div class="relative"><Phone class="absolute right-4 top-1/2 -translate-y-1/2 text-[#8b969e]" :size="17" /><input v-model="form.phone" type="tel" inputmode="tel" dir="ltr" class="field pr-11 text-right" autocomplete="tel" placeholder="09120000000"></div><p v-if="form.errors.phone" class="mt-2 text-[10px] font-bold text-[#b84934]">{{ form.errors.phone }}</p></div>
                     <div><div class="mb-2 flex items-center justify-between"><label class="text-[10px] font-black text-[#41525e]">رمز عبور</label><span class="text-[9px] text-[#8a949a]">بازیابی رمز از طریق مدیر باشگاه</span></div><div class="relative"><LockKeyhole class="absolute right-4 top-1/2 -translate-y-1/2 text-[#8b969e]" :size="17" /><input v-model="form.password" :type="showPassword ? 'text' : 'password'" class="field pl-12" autocomplete="current-password"><button type="button" class="absolute left-4 top-1/2 -translate-y-1/2 text-[#8b969e]" @click="showPassword=!showPassword"><EyeOff v-if="showPassword" :size="17"/><Eye v-else :size="17"/></button></div><p v-if="form.errors.password" class="mt-2 text-[10px] font-bold text-[#b84934]">{{ form.errors.password }}</p></div>
                     <label class="flex items-center gap-2 text-[10px] font-bold text-[#66747e]"><input v-model="form.remember" type="checkbox" class="size-4 accent-[#e87532]"> مرا به خاطر بسپار</label>
                     <button class="primary-sport-button w-full py-3" :disabled="form.processing"><span>{{ form.processing ? 'در حال ورود...' : 'ورود به باشگاه' }}</span><ArrowLeft :size="17" /></button>
                 </form>
-                <div v-if="demoAccount" class="mt-7 border-r-2 border-[#e87532] bg-white px-4 py-3 text-[10px] leading-6 text-[#64727c] shadow-[0_5px_20px_rgba(20,38,52,.05)]"><strong class="text-[#102236]">حساب نمایشی{{ role ? ` ${role.label}` : '' }}</strong><br><span dir="ltr">{{ demoAccount.email }} · {{ demoAccount.password }}</span></div>
+                <a href="/register/athlete" class="mt-6 inline-flex items-center gap-2 text-xs font-bold text-[#d8652b]">ورزشکار هستی؟ ثبت‌نام کن <ArrowLeft :size="15" /></a>
+                <div v-if="demoAccount" class="mt-7 border-r-2 border-[#e87532] bg-white px-4 py-3 text-[10px] leading-6 text-[#64727c] shadow-[0_5px_20px_rgba(20,38,52,.05)]"><strong class="text-[#102236]">حساب نمایشی{{ role ? ` ${role.label}` : '' }}</strong><br><span dir="ltr">{{ demoAccount.phone }} · {{ demoAccount.password }}</span></div>
             </div>
         </section>
     </main>
