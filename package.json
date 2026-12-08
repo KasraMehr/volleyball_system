@@ -19,6 +19,7 @@
     "dependencies": {
         "@inertiajs/vue3": "^2.3.29",
         "@vitejs/plugin-vue": "^6.0.10",
+        "jalaali-js": "^2.0.1",
         "vue": "^3.5.44"
     }
 }

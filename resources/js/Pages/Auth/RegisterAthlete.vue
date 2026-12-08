@@ -2,6 +2,7 @@
 import { Head, useForm } from '@inertiajs/vue3';
 import { ArrowLeft, ArrowRight, Volleyball } from '@lucide/vue';
 import { computed, watch } from 'vue';
+import JalaliBirthDate from '../../Components/JalaliBirthDate.vue';
 
 type Team = { id: number; name: string; gender: string };
 type Coach = { id: number; name: string; club: string; teams: Team[] };
@@ -29,7 +30,7 @@ const submit = () => form.post('/register/athlete', { onFinish: () => form.reset
                         <label class="form-label">نام<input v-model="form.first_name" class="form-input" autocomplete="given-name" required><small v-if="form.errors.first_name">{{ form.errors.first_name }}</small></label>
                         <label class="form-label">نام خانوادگی<input v-model="form.last_name" class="form-input" autocomplete="family-name" required><small v-if="form.errors.last_name">{{ form.errors.last_name }}</small></label>
                         <label class="form-label">شماره همراه<input v-model="form.phone" class="form-input" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="09120000000" required><small v-if="form.errors.phone">{{ form.errors.phone }}</small></label>
-                        <label class="form-label">تاریخ تولد<input v-model="form.birth_date" class="form-input" type="date" required><small v-if="form.errors.birth_date">{{ form.errors.birth_date }}</small></label>
+                        <div class="form-label"><span>تاریخ تولد (شمسی)</span><JalaliBirthDate v-model="form.birth_date" required /><small v-if="form.errors.birth_date">{{ form.errors.birth_date }}</small></div>
                         <label class="form-label">جنسیت<select v-model="form.gender" class="form-input" required><option value="">انتخاب کن</option><option value="male">پسر</option><option value="female">دختر</option></select><small v-if="form.errors.gender">{{ form.errors.gender }}</small></label>
                         <label class="form-label">مربی<select v-model="form.coach_id" class="form-input" required><option value="">انتخاب مربی</option><option v-for="item in coaches" :key="item.id" :value="item.id">{{ item.name }} · {{ item.club }}</option></select><small v-if="form.errors.coach_id">{{ form.errors.coach_id }}</small></label>
                         <label class="form-label sm:col-span-2">تیم مربی<select v-model="form.team_id" class="form-input" :disabled="!coach || !form.gender" required><option value="">انتخاب تیم</option><option v-for="item in teams" :key="item.id" :value="item.id">{{ item.name }}</option></select><small v-if="form.errors.team_id">{{ form.errors.team_id }}</small><small v-else-if="coach && form.gender && !teams.length">این مربی برای گروه انتخاب‌شده تیم فعالی ندارد.</small></label>
