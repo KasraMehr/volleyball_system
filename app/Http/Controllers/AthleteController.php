@@ -71,6 +71,8 @@ class AthleteController extends Controller
         $attendancePresent = $athlete->attendanceRecords()->whereIn('status', ['present', 'late'])->count();
 
         return Inertia::render('Athletes/Show', [
+            'documents' => $request->user()->hasRole(UserRole::ClubAdmin) || $athlete->user_id === $request->user()->id
+                ? $athlete->documents->map->presentation()->values() : [],
             'athlete' => [
                 ...$this->athleteData($athlete, true),
                 'attendance_rate' => $attendanceTotal ? (int) round(($attendancePresent / $attendanceTotal) * 100) : 0,
@@ -120,6 +122,7 @@ class AthleteController extends Controller
     {
         $this->authorizeManager($request, $athlete);
         $active = ! $athlete->is_active;
+        abort_if($active && $athlete->registrationIncomplete(), 422, 'ورزشکار باید ابتدا ارسال مدارک و ثبت‌نام را تکمیل کند.');
         $athlete->update(['is_active' => $active]);
         $athlete->user?->update(['is_active' => $active]);
 
@@ -187,6 +190,8 @@ class AthleteController extends Controller
             'position' => $athlete->position,
             'jersey_number' => $athlete->jersey_number,
             'is_active' => $athlete->is_active,
+            'registration_status' => $athlete->registration_status,
+            'can_activate' => ! $athlete->registrationIncomplete(),
             'emergency_name' => $athlete->emergency_name,
             'emergency_phone' => $athlete->emergency_phone,
             'medical_notes' => $athlete->medical_notes,

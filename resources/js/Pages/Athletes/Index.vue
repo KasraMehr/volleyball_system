@@ -3,12 +3,13 @@ import { computed, ref } from 'vue';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
 import JalaliBirthDate from '../../Components/JalaliBirthDate.vue';
+import RegistrationStatus from '../../Components/RegistrationStatus.vue';
 import { CheckCircle2, ChevronLeft, Filter, Pencil, Plus, Search, ShieldCheck, ToggleLeft, ToggleRight, UserRound, UsersRound, X } from '@lucide/vue';
 
 type Team = { id: number; name: string; color: string };
 type Guardian = { id: number; name: string; phone: string | null; relationship?: string };
 type Athlete = { id: number; membership_number: string; first_name: string; last_name: string; full_name: string; photo_url: string | null; national_code: string | null; phone: string | null; birth_date: string | null; gender: string; position: string | null; jersey_number: number | null; is_active: boolean; emergency_name: string | null; emergency_phone: string | null; medical_notes: string | null; teams: Team[]; guardians: Guardian[] };
-type Paginated = { data: Athlete[]; links: { url: string | null; label: string; active: boolean }[]; total: number; from: number; to: number };
+type Paginated = { data: (Athlete & { registration_status: string | null; can_activate: boolean })[]; links: { url: string | null; label: string; active: boolean }[]; total: number; from: number; to: number };
 
 const props = defineProps<{ athletes: Paginated; teams: Team[]; guardians: Guardian[]; filters: { search?: string; team?: string; status?: string }; canManage: boolean }>();
 const page = usePage();
@@ -72,8 +73,8 @@ const paginationLabel = (label: string) => label.replace('&laquo; Previous', 'ق
                             <td><div class="flex flex-wrap gap-1"><span v-for="team in athlete.teams" :key="team.id" class="team-chip"><i class="size-1.5 rounded-full" :style="{ background: team.color }" />{{ team.name }}</span></div></td>
                             <td><strong>{{ athlete.position || 'تعیین نشده' }}</strong><span v-if="athlete.jersey_number" class="mr-2 text-[#d76529]">#{{ athlete.jersey_number }}</span></td>
                             <td>{{ athlete.guardians[0]?.name || 'ثبت نشده' }}</td>
-                            <td><span :class="athlete.is_active ? 'tag-ok' : 'tag-danger'">{{ athlete.is_active ? 'فعال' : 'غیرفعال' }}</span></td>
-                            <td><div class="flex items-center gap-1"><Link :href="`/athletes/${athlete.id}`" class="row-action" title="مشاهده پرونده"><ChevronLeft :size="16" /></Link><button v-if="canManage" class="row-action" title="ویرایش" @click="openEdit(athlete)"><Pencil :size="14" /></button><button v-if="canManage" class="p-1" @click="toggle(athlete)"><ToggleRight v-if="athlete.is_active" :size="23" class="text-[#247c62]" /><ToggleLeft v-else :size="23" class="text-[#9aa3a8]" /></button></div></td>
+                            <td><span :class="athlete.is_active ? 'tag-ok' : 'tag-danger'">{{ athlete.is_active ? 'فعال' : 'غیرفعال' }}</span><RegistrationStatus :status="athlete.registration_status" :active="athlete.is_active" /></td>
+                            <td><div class="flex items-center gap-1"><Link :href="`/athletes/${athlete.id}`" class="row-action" title="مشاهده پرونده"><ChevronLeft :size="16" /></Link><button v-if="canManage" class="row-action" title="ویرایش" @click="openEdit(athlete)"><Pencil :size="14" /></button><button v-if="canManage" class="p-1 disabled:opacity-30" :disabled="!athlete.is_active && !athlete.can_activate" :title="athlete.can_activate ? 'تغییر وضعیت عضویت' : 'ثبت‌نام هنوز تکمیل نشده است'" @click="toggle(athlete)"><ToggleRight v-if="athlete.is_active" :size="23" class="text-[#247c62]" /><ToggleLeft v-else :size="23" class="text-[#9aa3a8]" /></button></div></td>
                         </tr>
                         <tr v-if="!athletes.data.length"><td colspan="7" class="py-14 text-center text-[#8a959b]">ورزشکاری با این فیلتر پیدا نشد.</td></tr>
                     </tbody>

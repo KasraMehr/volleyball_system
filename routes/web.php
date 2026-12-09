@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\AthleteRegistrationController;
+use App\Http\Controllers\AthleteDocumentController;
+use App\Http\Middleware\EnsurePendingAthleteRegistration;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\AthleteController;
 use App\Http\Controllers\TeamController;
@@ -20,6 +22,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', fn () => Inertia::render('Landing'))->name('home');
+Route::get('/registration-documents/{document}', [AthleteDocumentController::class, 'download'])->name('athlete-documents.download');
 
 Route::get('/pay/{token}', [OnlinePaymentController::class, 'show'])->name('online-payment.show');
 Route::post('/pay/{token}', [OnlinePaymentController::class, 'pay'])->name('online-payment.pay');
@@ -29,9 +32,15 @@ Route::post('/pay/{token}/sandbox/{authority}', [OnlinePaymentController::class,
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/register/athlete', [AthleteRegistrationController::class, 'create'])->name('athlete.register');
-    Route::post('/register/athlete', [AthleteRegistrationController::class, 'store'])->middleware('throttle:5,1')->name('athlete.register.store');
+    Route::post('/register/athlete', [AthleteRegistrationController::class, 'store'])->middleware('throttle:5,1,registration-details')->name('athlete.register.store');
+    Route::middleware(EnsurePendingAthleteRegistration::class)->group(function (): void {
+        Route::get('/register/athlete/documents', [AthleteRegistrationController::class, 'documents'])->name('athlete.register.documents');
+        Route::post('/register/athlete/documents', [AthleteRegistrationController::class, 'storeDocuments'])->middleware('throttle:10,1,registration-documents')->name('athlete.register.documents.store');
+        Route::get('/register/athlete/payment', [AthleteRegistrationController::class, 'payment'])->name('athlete.register.payment');
+        Route::post('/register/athlete/complete', [AthleteRegistrationController::class, 'complete'])->middleware('throttle:5,1,registration-complete')->name('athlete.register.complete');
+    });
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
-    Route::post('/login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store'])->middleware('throttle:5,1,login')->name('login.store');
 });
 
 Route::middleware('auth')->group(function (): void {

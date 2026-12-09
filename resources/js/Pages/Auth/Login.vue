@@ -39,7 +39,7 @@ const submit = () => form.post('/login', { onFinish: () => form.reset('password'
                 <a href="/" class="mb-8 inline-flex items-center gap-2 text-[11px] font-bold text-[#657784] hover:text-[#d8652b]"><ArrowRight :size="15" /> بازگشت به خانه</a>
                 <p class="section-kicker">{{ role ? `ورود ${role.label}` : 'ورود اعضای باشگاه' }}</p>
                 <h2 class="mt-3 text-2xl font-black text-[#102236]">خوش آمدید</h2>
-                <p class="mt-2 text-xs leading-6 text-[#74818a]">برای ادامه، اطلاعات حساب کاربری خود را وارد کنید.</p>
+                <p class="mt-2 text-xs leading-6 text-[#74818a]">برای ورود یا ادامه ثبت‌نام نیمه‌کاره، شماره همراه و رمز عبور خود را وارد کنید.</p>
                 <p v-if="successMessage" class="mt-4 border-r-4 border-[#247c62] bg-[#edf7f1] p-3 text-xs leading-6 text-[#236b54]">{{ successMessage }}</p>
                 <form class="mt-8 space-y-5" @submit.prevent="submit">
                     <div><label class="mb-2 block text-[10px] font-black text-[#41525e]">شماره همراه</label><div class="relative"><Phone class="absolute right-4 top-1/2 -translate-y-1/2 text-[#8b969e]" :size="17" /><input v-model="form.phone" type="tel" inputmode="tel" dir="ltr" class="field pr-11 text-right" autocomplete="tel" placeholder="09120000000"></div><p v-if="form.errors.phone" class="mt-2 text-[10px] font-bold text-[#b84934]">{{ form.errors.phone }}</p></div>

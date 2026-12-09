@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Enums\UserRole;
 use App\Support\IranianMobile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -37,13 +40,24 @@ class AuthenticatedSessionController extends Controller
             'password' => ['required', 'string'],
         ]);
 
+        $candidate = User::where('phone', $credentials['phone'])->first();
+        if ($candidate?->hasRole(UserRole::Athlete) && ! $candidate->is_active
+            && $candidate->athleteProfile?->registrationIncomplete()
+            && Hash::check($credentials['password'], $candidate->password)) {
+            $request->session()->regenerate();
+            $request->session()->put('athlete_registration_id', $candidate->athleteProfile->id);
+
+            return redirect()->route('athlete.register.'.$candidate->athleteProfile->registration_status);
+        }
+
         if (! Auth::attempt($credentials + ['is_active' => true], $request->boolean('remember'))) {
             throw ValidationException::withMessages([
-                'phone' => 'شماره همراه یا رمز عبور صحیح نیست، یا حساب هنوز تأیید نشده است.',
+                'phone' => 'شماره همراه یا رمز عبور صحیح نیست، یا حساب غیرفعال است.',
             ]);
         }
 
         $request->session()->regenerate();
+        $request->session()->forget('athlete_registration_id');
 
         return redirect()->intended(route('dashboard'));
     }
