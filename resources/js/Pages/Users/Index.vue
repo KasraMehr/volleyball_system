@@ -2,11 +2,12 @@
 import { computed, ref } from 'vue';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import RegistrationStatus from '../../Components/RegistrationStatus.vue';
 import { CheckCircle2, ChevronLeft, CircleUserRound, Filter, Plus, Search, ShieldCheck, ToggleLeft, ToggleRight, UsersRound, X } from '@lucide/vue';
 
 type Role = { value: string; label: string };
 type Team = { id: number; name: string };
-type UserRow = { id: number; name: string; email: string | null; phone: string | null; role: string; role_label: string; is_active: boolean; can_toggle: boolean; teams: string[] };
+type UserRow = { id: number; name: string; email: string | null; phone: string | null; role: string; role_label: string; is_active: boolean; can_toggle: boolean; teams: string[]; athlete_id: number | null; registration_status: string | null };
 type PaginatedUsers = { data: UserRow[]; links: { url: string | null; label: string; active: boolean }[]; total: number; from: number; to: number };
 
 const props = defineProps<{ users: PaginatedUsers; roles: Role[]; teams: Team[]; filters: { search?: string; role?: string } }>();
@@ -58,8 +59,8 @@ const paginationLabel = (label: string) => label.replace('&laquo; Previous', 'ق
                             <td><span class="role-chip" :class="roleClass(user.role)">{{ user.role_label }}</span></td>
                             <td class="text-right"><span dir="ltr">{{ user.phone || '—' }}</span><button class="mr-2 text-[10px] font-bold text-[#d8652b]" type="button" @click="editPhone(user)">ویرایش</button></td>
                             <td><div v-if="user.teams.length" class="flex flex-wrap gap-1"><span v-for="team in user.teams" :key="team" class="team-chip">{{ team }}</span></div><span v-else class="text-[#a0a8ad]">—</span></td>
-                            <td><span :class="user.is_active ? 'tag-ok' : 'tag-danger'">{{ user.is_active ? 'فعال' : 'غیرفعال' }}</span></td>
-                            <td><button class="account-toggle" :class="{ 'cursor-not-allowed opacity-30': !user.can_toggle }" :disabled="!user.can_toggle" :title="!user.can_toggle ? 'حساب جاری' : (user.is_active ? 'غیرفعال کردن' : 'فعال کردن')" @click="toggle(user)"><ToggleRight v-if="user.is_active" :size="24" class="text-[#247c62]" /><ToggleLeft v-else :size="24" class="text-[#9aa3a8]" /></button></td>
+                            <td><span :class="user.is_active ? 'tag-ok' : 'tag-danger'">{{ user.is_active ? 'فعال' : 'غیرفعال' }}</span><RegistrationStatus :status="user.registration_status" :active="user.is_active" /></td>
+                            <td><Link v-if="user.athlete_id" :href="`/athletes/${user.athlete_id}`" class="ml-2 text-[10px] font-bold text-[#d8652b]">پرونده و مدارک</Link><button class="account-toggle" :class="{ 'cursor-not-allowed opacity-30': !user.can_toggle }" :disabled="!user.can_toggle" :title="!user.can_toggle ? 'این حساب فعلاً قابل فعال‌سازی نیست' : (user.is_active ? 'غیرفعال کردن' : 'فعال کردن')" @click="toggle(user)"><ToggleRight v-if="user.is_active" :size="24" class="text-[#247c62]" /><ToggleLeft v-else :size="24" class="text-[#9aa3a8]" /></button></td>
                         </tr>
                     </tbody>
                 </table>

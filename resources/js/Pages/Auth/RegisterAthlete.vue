@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
-import { ArrowLeft, ArrowRight, Volleyball } from '@lucide/vue';
+import { useForm } from '@inertiajs/vue3';
+import { ArrowLeft } from '@lucide/vue';
 import { computed, watch } from 'vue';
 import JalaliBirthDate from '../../Components/JalaliBirthDate.vue';
+import RegistrationLayout from '../../Layouts/RegistrationLayout.vue';
 
 type Team = { id: number; name: string; gender: string };
 type Coach = { id: number; name: string; club: string; teams: Team[] };
@@ -18,12 +19,7 @@ const submit = () => form.post('/register/athlete', { onFinish: () => form.reset
 </script>
 
 <template>
-    <Head title="ثبت‌نام ورزشکار" />
-    <main class="min-h-screen bg-[#f4f3ef] px-4 py-8 text-[#102236] sm:py-12" dir="rtl">
-        <div class="mx-auto max-w-[650px]">
-            <a href="/" class="mb-7 inline-flex items-center gap-2 text-sm font-bold text-[#657784]"><ArrowRight :size="17" /> بازگشت به خانه</a>
-            <section class="bg-white p-6 shadow-[0_16px_50px_rgba(16,34,54,.08)] sm:p-10">
-                <div class="mb-8 flex items-center gap-3"><span class="brand-mark"><Volleyball :size="24" /></span><div><h1 class="text-xl font-black">ثبت‌نام ورزشکار</h1><p class="mt-1 text-xs text-[#74818a]">اطلاعات ضروری را وارد کن و مربی‌ات را انتخاب کن.</p></div></div>
+    <RegistrationLayout :step="1" title="ثبت‌نام ورزشکار" subtitle="ابتدا مشخصات و مربی‌ات را ثبت کن؛ در مرحله بعد مدارک را می‌فرستی.">
                 <div v-if="!coaches.length" class="border-r-4 border-[#e87532] bg-[#fff4e8] p-4 text-sm leading-7">هنوز مربی دارای تیم فعال برای ثبت‌نام وجود ندارد. با مدیر باشگاه تماس بگیر.</div>
                 <form v-else class="space-y-6" @submit.prevent="submit">
                     <div class="grid gap-4 sm:grid-cols-2">
@@ -37,11 +33,8 @@ const submit = () => form.post('/register/athlete', { onFinish: () => form.reset
                         <label class="form-label">رمز عبور<input v-model="form.password" class="form-input" type="password" autocomplete="new-password" minlength="8" required><small v-if="form.errors.password">{{ form.errors.password }}</small></label>
                         <label class="form-label">تکرار رمز عبور<input v-model="form.password_confirmation" class="form-input" type="password" autocomplete="new-password" minlength="8" required></label>
                     </div>
-                    <p class="bg-[#eef5f2] p-4 text-xs leading-7 text-[#466558]">بعد از ثبت فرم، مدیر باشگاه درخواستت را بررسی و حساب را فعال می‌کند. سپس با شماره همراه و رمز عبورت وارد شو.</p>
-                    <button class="primary-sport-button w-full py-3" type="submit" :disabled="form.processing"><span>{{ form.processing ? 'در حال ثبت‌نام...' : 'ثبت درخواست عضویت' }}</span><ArrowLeft :size="17" /></button>
+                    <p class="bg-[#eef5f2] p-4 text-xs leading-7 text-[#466558]">برای مرحله بعد، عکس پرسنلی، بیمه ورزشی و تصویر شناسنامه یا کارت ملی را آماده کن. اگر ثبت‌نام نیمه‌کاره ماند، با شماره همراه و همین رمز می‌توانی ادامه بدهی.</p>
+                    <button class="primary-sport-button w-full py-3" type="submit" :disabled="form.processing"><span>{{ form.processing ? 'در حال ذخیره مشخصات...' : 'ذخیره مشخصات و ادامه' }}</span><ArrowLeft :size="17" /></button>
                 </form>
-                <a href="/login?role=athlete" class="mt-6 inline-block text-xs font-bold text-[#d8652b]">قبلاً ثبت‌نام کرده‌ای؟ وارد شو</a>
-            </section>
-        </div>
-    </main>
+    </RegistrationLayout>
 </template>
