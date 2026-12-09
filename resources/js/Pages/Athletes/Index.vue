@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../Layouts/AppLayout.vue';
+import JalaliBirthDate from '../../Components/JalaliBirthDate.vue';
 import { CheckCircle2, ChevronLeft, Filter, Pencil, Plus, Search, ShieldCheck, ToggleLeft, ToggleRight, UserRound, UsersRound, X } from '@lucide/vue';
 
 type Team = { id: number; name: string; color: string };
@@ -90,7 +91,7 @@ const paginationLabel = (label: string) => label.replace('&laquo; Previous', 'ق
                         <label class="form-label">نام خانوادگی<input v-model="form.last_name" class="form-input"><small v-if="form.errors.last_name">{{ form.errors.last_name }}</small></label>
                         <label class="form-label">کد ملی<input v-model="form.national_code" class="form-input" maxlength="10" dir="ltr"><small v-if="form.errors.national_code">{{ form.errors.national_code }}</small></label>
                         <label class="form-label">شماره تماس<input v-model="form.phone" class="form-input" dir="ltr"><small v-if="form.errors.phone">{{ form.errors.phone }}</small></label>
-                        <label class="form-label">تاریخ تولد<input v-model="form.birth_date" type="date" class="form-input" dir="ltr"><small v-if="form.errors.birth_date">{{ form.errors.birth_date }}</small></label>
+                        <div class="form-label sm:col-span-2"><span>تاریخ تولد (شمسی)</span><JalaliBirthDate v-model="form.birth_date" /><small v-if="form.errors.birth_date">{{ form.errors.birth_date }}</small></div>
                         <label class="form-label">جنسیت<select v-model="form.gender" class="form-input"><option value="male">پسر</option><option value="female">دختر</option></select></label>
                         <label class="form-label">تیم<select v-model="form.team_id" class="form-input"><option v-for="team in teams" :key="team.id" :value="team.id">{{ team.name }}</option></select><small v-if="form.errors.team_id">{{ form.errors.team_id }}</small></label>
                         <label class="form-label">پست تخصصی<select v-model="form.position" class="form-input"><option value="">تعیین نشده</option><option v-for="position in positions" :key="position">{{ position }}</option></select></label>
