@@ -19,7 +19,7 @@ class UserManagementController extends Controller
     {
         $users = User::query()
             ->where('club_id', $request->user()->club_id)
-            ->with('assignedTeams:id,name')
+            ->with(['assignedTeams:id,name', 'athleteProfile'])
             ->when($request->string('search')->toString(), fn ($query, $search) => $query->where(function ($nested) use ($search): void {
                 $nested->where('name', 'like', "%{$search}%")
                     ->orWhere('email', 'like', "%{$search}%")
@@ -38,7 +38,9 @@ class UserManagementController extends Controller
                 'role' => $user->role->value,
                 'role_label' => $user->role->label(),
                 'is_active' => $user->is_active,
-                'can_toggle' => ! $user->is($request->user()),
+                'can_toggle' => ! $user->is($request->user()) && ! ($user->athleteProfile?->registrationIncomplete() ?? false),
+                'registration_status' => $user->athleteProfile?->registration_status,
+                'athlete_id' => $user->athleteProfile?->id,
                 'teams' => $user->assignedTeams->pluck('name'),
             ]);
 
@@ -83,6 +85,7 @@ class UserManagementController extends Controller
         abort_if($user->is($request->user()), 422, 'امکان غیرفعال‌کردن حساب خودتان وجود ندارد.');
 
         $active = ! $user->is_active;
+        abort_if($active && $user->athleteProfile?->registrationIncomplete(), 422, 'ورزشکار باید ابتدا ارسال مدارک و ثبت‌نام را تکمیل کند.');
         $user->update(['is_active' => $active]);
         if ($user->role === UserRole::Athlete) {
             $user->athleteProfile?->update(['is_active' => $active]);

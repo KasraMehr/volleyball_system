@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Athlete;
+use App\Models\AthleteDocument;
 use App\Models\Team;
 use App\Models\User;
 use App\Support\IranianMobile;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -21,8 +23,12 @@ use Inertia\Response;
 
 class AthleteRegistrationController extends Controller
 {
-    public function create(): Response
+    public function create(Request $request): Response|RedirectResponse
     {
+        $pending = Athlete::find($request->session()->get('athlete_registration_id'));
+        if ($pending?->registrationIncomplete()) {
+            return redirect()->route('athlete.register.'.$pending->registration_status);
+        }
         $coaches = User::query()
             ->where('role', UserRole::Coach)
             ->where('is_active', true)
@@ -45,6 +51,10 @@ class AthleteRegistrationController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $pending = Athlete::find($request->session()->get('athlete_registration_id'));
+        if ($pending?->registrationIncomplete()) {
+            return redirect()->route('athlete.register.'.$pending->registration_status);
+        }
         $request->merge(['phone' => IranianMobile::normalize($request->input('phone'))]);
 
         $data = $request->validate([
@@ -79,7 +89,7 @@ class AthleteRegistrationController extends Controller
             throw ValidationException::withMessages(['phone' => 'این شماره در پرونده ورزشکاران باشگاه وجود دارد؛ برای اتصال حساب با مدیر باشگاه تماس بگیرید.']);
         }
 
-        DB::transaction(function () use ($data, $coach, $team): void {
+        $athlete = DB::transaction(function () use ($data, $coach, $team): Athlete {
             $user = User::create([
                 'club_id' => $coach->club_id,
                 'name' => trim($data['first_name'].' '.$data['last_name']),
@@ -100,12 +110,113 @@ class AthleteRegistrationController extends Controller
                 'birth_date' => $data['birth_date'],
                 'gender' => $data['gender'],
                 'is_active' => false,
+                'registration_status' => 'documents',
             ]);
 
             $athlete->teams()->attach($team->id, ['joined_at' => today()->toDateString(), 'is_active' => true]);
+            return $athlete;
         });
 
+        $request->session()->regenerate();
+        $request->session()->put('athlete_registration_id', $athlete->id);
+
+        return redirect()->route('athlete.register.documents');
+    }
+
+    public function documents(Request $request): Response
+    {
+        $athlete = $request->attributes->get('registrationAthlete');
+
+        return Inertia::render('Auth/RegistrationDocuments', [
+            'athleteName' => $athlete->full_name,
+            'documents' => $athlete->documents->map->presentation()->values(),
+        ]);
+    }
+
+    public function storeDocuments(Request $request): RedirectResponse
+    {
+        /** @var Athlete $athlete */
+        $athlete = $request->attributes->get('registrationAthlete');
+        $existing = $athlete->documents->keyBy('kind');
+        $rules = [];
+        foreach (AthleteDocument::KINDS as $kind => $label) {
+            $rules[$kind] = [
+                $existing->has($kind) ? 'nullable' : 'required',
+                'file',
+                $kind === 'portrait' ? 'mimes:jpg,jpeg,png,webp' : 'mimes:jpg,jpeg,png,webp,pdf',
+                'max:5120',
+            ];
+            if ($kind === 'portrait') $rules[$kind][] = 'image';
+        }
+        $request->validate($rules, [
+            'required' => 'لطفاً :attribute را ارسال کنید.',
+            'max' => 'حجم :attribute باید حداکثر ۵ مگابایت باشد.',
+            'mimes' => 'فرمت :attribute مجاز نیست.',
+            'image' => ':attribute باید یک تصویر معتبر باشد.',
+            'uploaded' => 'ارسال :attribute ناموفق بود. حجم فایل را بررسی و دوباره تلاش کنید.',
+        ], AthleteDocument::KINDS);
+
+        $newPaths = [];
+        $oldPaths = [];
+        try {
+            DB::transaction(function () use ($athlete, $request, &$newPaths, &$oldPaths): void {
+                $locked = Athlete::whereKey($athlete->id)->lockForUpdate()->firstOrFail();
+                abort_unless($locked->registrationIncomplete(), 409);
+                foreach (AthleteDocument::KINDS as $kind => $label) {
+                    if (! $request->hasFile($kind)) continue;
+                    $file = $request->file($kind);
+                    $path = $file->store("athlete-documents/{$athlete->id}", 'local');
+                    if (! $path) throw new \RuntimeException('Unable to store registration document.');
+                    $newPaths[] = $path;
+                    $old = $locked->documents()->where('kind', $kind)->first();
+                    if ($old) $oldPaths[] = $old->path;
+                    $locked->documents()->updateOrCreate(['kind' => $kind], [
+                        'name' => mb_substr(basename(str_replace('\\', '/', $file->getClientOriginalName())), 0, 200),
+                        'path' => $path,
+                        'mime_type' => $file->getMimeType(),
+                        'size' => $file->getSize(),
+                    ]);
+                }
+                abort_unless($locked->hasRegistrationDocuments(), 422);
+                $locked->update(['registration_status' => 'payment']);
+            });
+        } catch (\Throwable $exception) {
+            Storage::disk('local')->delete($newPaths);
+            throw $exception;
+        }
+        Storage::disk('local')->delete($oldPaths);
+
+        return redirect()->route('athlete.register.payment');
+    }
+
+    public function payment(Request $request): Response|RedirectResponse
+    {
+        $athlete = $request->attributes->get('registrationAthlete');
+        if ($athlete->registration_status !== 'payment' || ! $athlete->hasRegistrationDocuments()) {
+            return redirect()->route('athlete.register.documents');
+        }
+
+        return Inertia::render('Auth/RegistrationPayment', [
+            'athleteName' => $athlete->full_name,
+            'clubName' => $athlete->club->name,
+            'amount' => 0,
+        ]);
+    }
+
+    public function complete(Request $request): RedirectResponse
+    {
+        $athlete = $request->attributes->get('registrationAthlete');
+        $completed = DB::transaction(function () use ($athlete): bool {
+            $locked = Athlete::whereKey($athlete->id)->lockForUpdate()->firstOrFail();
+            if ($locked->registration_status !== 'payment' || ! $locked->hasRegistrationDocuments()) return false;
+            // Free registration confirmation only; no payment or invoice is created.
+            $locked->update(['registration_status' => 'submitted', 'registration_submitted_at' => now()]);
+            return true;
+        });
+        if (! $completed) return redirect()->route('athlete.register.documents');
+        $request->session()->forget('athlete_registration_id');
+
         return redirect()->route('login', ['role' => 'athlete'])
-            ->with('success', 'ثبت‌نام انجام شد. پس از تأیید مدیر باشگاه می‌توانید وارد شوید.');
+            ->with('success', 'ثبت‌نام و ارسال مدارک تکمیل شد. هزینه ثبت‌نام فعلاً صفر است و مبلغی پرداخت نکرده‌اید. پس از تأیید مدیر باشگاه می‌توانید وارد شوید.');
     }
 }

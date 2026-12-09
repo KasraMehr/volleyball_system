@@ -11,12 +11,27 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['club_id', 'user_id', 'membership_number', 'national_code', 'first_name', 'last_name', 'phone', 'photo_path', 'emergency_name', 'emergency_phone', 'birth_date', 'gender', 'position', 'jersey_number', 'medical_notes', 'is_active'])]
+#[Fillable(['club_id', 'user_id', 'membership_number', 'national_code', 'first_name', 'last_name', 'phone', 'photo_path', 'emergency_name', 'emergency_phone', 'birth_date', 'gender', 'position', 'jersey_number', 'medical_notes', 'is_active', 'registration_status', 'registration_submitted_at'])]
 class Athlete extends Model
 {
     protected function casts(): array
     {
-        return ['birth_date' => 'date', 'is_active' => 'boolean'];
+        return ['birth_date' => 'date', 'is_active' => 'boolean', 'registration_submitted_at' => 'datetime'];
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(AthleteDocument::class);
+    }
+
+    public function registrationIncomplete(): bool
+    {
+        return in_array($this->registration_status, ['documents', 'payment'], true);
+    }
+
+    public function hasRegistrationDocuments(): bool
+    {
+        return $this->documents()->whereIn('kind', array_keys(AthleteDocument::KINDS))->count() === count(AthleteDocument::KINDS);
     }
 
     public function club(): BelongsTo
