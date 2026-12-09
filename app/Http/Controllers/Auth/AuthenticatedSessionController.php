@@ -52,7 +52,7 @@ class AuthenticatedSessionController extends Controller
 
         if (! Auth::attempt($credentials + ['is_active' => true], $request->boolean('remember'))) {
             throw ValidationException::withMessages([
-                'phone' => 'شماره همراه یا رمز عبور صحیح نیست، یا حساب هنوز تأیید نشده است.',
+                'phone' => 'شماره همراه یا رمز عبور صحیح نیست، یا حساب غیرفعال است.',
             ]);
         }
 

@@ -77,18 +77,20 @@ class RegistrationDocumentsTest extends TestCase
         Storage::disk('local')->assertExists($old->fresh()->path);
         $this->assertDatabaseCount('athlete_documents', 3);
         $this->get(route('athlete.register.payment'))->assertInertia(fn (Assert $page) => $page->component('Auth/RegistrationPayment')->where('amount', 0));
-        $this->post(route('athlete.register.complete'), ['amount' => 99999, 'is_active' => true])->assertRedirect(route('login', ['role' => 'athlete']));
+        $this->post(route('athlete.register.complete'), ['amount' => 99999, 'is_active' => true])->assertRedirect(route('athlete'));
         $submitted = $this->athlete->fresh();
-        $this->assertSame('submitted', $submitted->registration_status);
+        $this->assertSame('completed', $submitted->registration_status);
         $this->assertNotNull($submitted->registration_submitted_at);
-        $this->assertFalse($submitted->is_active);
-        $this->assertFalse($submitted->user->is_active);
+        $this->assertTrue($submitted->is_active);
+        $this->assertTrue($submitted->user->is_active);
+        $this->assertAuthenticatedAs($submitted->user);
+        $this->get(route('athlete-documents.download', $old))->assertOk();
+        $this->post(route('logout'))->assertRedirect();
         $this->post(route('athlete.register.complete'))->assertRedirect(route('login', ['role' => 'athlete']));
         $this->assertDatabaseCount('payments', 0);
         $this->assertDatabaseCount('invoices', 0);
         $this->assertDatabaseCount('athletes', 1);
         $this->get(route('athlete-documents.download', $old))->assertNotFound();
-        $this->actingAs($this->admin)->patch(route('users.toggle', $submitted->user))->assertRedirect();
         $this->assertTrue($submitted->fresh()->is_active);
     }
 

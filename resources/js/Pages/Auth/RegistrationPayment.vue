@@ -17,7 +17,7 @@ const submit = () => form.post('/register/athlete/complete');
             </div>
         </div>
         <p class="my-5 flex items-start gap-2 rounded-lg bg-[#eef5f2] p-4 text-xs leading-7 text-[#466558]"><CheckCircle2 :size="18" class="mt-1 shrink-0" />ثبت‌نام در سامانه فعلاً رایگان است و نیازی به پرداخت نیست. این مبلغ مربوط به شهریه تمرین‌ها نیست.</p>
-        <p class="mb-5 text-xs leading-7 text-[#74818a]">با تکمیل این مرحله، پرونده برای بررسی مدیر باشگاه ارسال می‌شود. پس از تأیید مدیر می‌توانی وارد سامانه شوی.</p>
+        <p class="mb-5 text-xs leading-7 text-[#74818a]">با تکمیل این مرحله، حسابت فعال می‌شود و مستقیم وارد پنل ورزشکار می‌شوی.</p>
         <form @submit.prevent="submit"><button type="submit" class="primary-sport-button w-full py-3 disabled:opacity-50" :disabled="form.processing"><span>{{ form.processing ? 'در حال تکمیل ثبت‌نام...' : 'تأیید و تکمیل ثبت‌نام رایگان' }}</span><ArrowLeft :size="17" /></button></form>
         <Link href="/register/athlete/documents" class="mt-4 inline-block text-xs font-bold text-[#657784]">بازگشت و بررسی مدارک</Link>
     </RegistrationLayout>

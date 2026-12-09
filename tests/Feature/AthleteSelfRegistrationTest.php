@@ -16,12 +16,11 @@ class AthleteSelfRegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_athlete_registers_for_a_coachs_team_and_waits_for_admin_approval(): void
+    public function test_athlete_registers_and_enters_their_panel_without_admin_approval(): void
     {
         Storage::fake('local');
         $club = Club::create(['name' => 'باشگاه', 'status' => 'active']);
         $coach = User::create(['club_id' => $club->id, 'name' => 'مربی', 'email' => null, 'phone' => '09121111111', 'role' => UserRole::Coach, 'password' => 'password123', 'is_active' => true]);
-        $admin = User::create(['club_id' => $club->id, 'name' => 'مدیر', 'email' => null, 'phone' => '09122222222', 'role' => UserRole::ClubAdmin, 'password' => 'password123', 'is_active' => true]);
         $team = Team::create(['club_id' => $club->id, 'name' => 'تیم پسران', 'code' => 'boys', 'gender' => 'male', 'age_group' => 'نوجوانان', 'is_active' => true]);
         $coach->assignedTeams()->attach($team->id);
 
@@ -45,11 +44,11 @@ class AthleteSelfRegistrationTest extends TestCase
             'sports_insurance' => UploadedFile::fake()->create('insurance.pdf', 20, 'application/pdf'),
             'identity' => UploadedFile::fake()->image('identity.png'),
         ])->assertRedirect(route('athlete.register.payment'));
-        $this->post(route('athlete.register.complete'))->assertRedirect(route('login', ['role' => 'athlete']));
-        $this->assertSame('submitted', $athlete->fresh()->registration_status);
+        $this->post(route('athlete.register.complete'))->assertRedirect(route('athlete'));
+        $this->assertSame('completed', $athlete->fresh()->registration_status);
+        $this->assertAuthenticatedAs($user);
+        $this->get(route('athlete'))->assertOk();
 
-        $this->post(route('login.store'), ['phone' => '09123333333', 'password' => 'strongPassword123'])->assertSessionHasErrors('phone');
-        $this->actingAs($admin)->patch(route('users.toggle', $user))->assertRedirect();
         $this->assertTrue($athlete->fresh()->is_active);
         auth()->logout();
         $this->post(route('login.store'), ['phone' => '+989123333333', 'password' => 'strongPassword123'])->assertRedirect(route('dashboard'));

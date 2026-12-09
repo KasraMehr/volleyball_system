@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -210,13 +211,16 @@ class AthleteRegistrationController extends Controller
             $locked = Athlete::whereKey($athlete->id)->lockForUpdate()->firstOrFail();
             if ($locked->registration_status !== 'payment' || ! $locked->hasRegistrationDocuments()) return false;
             // Free registration confirmation only; no payment or invoice is created.
-            $locked->update(['registration_status' => 'submitted', 'registration_submitted_at' => now()]);
+            $locked->update(['registration_status' => 'completed', 'registration_submitted_at' => now(), 'is_active' => true]);
+            $locked->user()->update(['is_active' => true]);
             return true;
         });
         if (! $completed) return redirect()->route('athlete.register.documents');
         $request->session()->forget('athlete_registration_id');
+        Auth::login($athlete->user()->firstOrFail());
+        $request->session()->regenerate();
 
-        return redirect()->route('login', ['role' => 'athlete'])
-            ->with('success', 'ثبت‌نام و ارسال مدارک تکمیل شد. هزینه ثبت‌نام فعلاً صفر است و مبلغی پرداخت نکرده‌اید. پس از تأیید مدیر باشگاه می‌توانید وارد شوید.');
+        return redirect()->route('athlete')
+            ->with('success', 'ثبت‌نام تکمیل شد و حساب شما فعال است. به باشگاه خوش آمدید!');
     }
 }
