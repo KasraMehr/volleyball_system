@@ -36,7 +36,9 @@ const isModuleActive = (href: string) => currentPath.value === href || (href ===
 
 const modules = [
     { label: 'خانه', icon: LayoutDashboard, href: '/dashboard', roles: ['club_admin', 'finance', 'coach', 'athlete', 'guardian'] },
+    { label: 'نمای کلی', icon: LayoutDashboard, href: '/system/dashboard', roles: ['system_admin'] },
     { label: 'مدیریت باشگاه‌ها', icon: Settings, href: '/system/clubs', roles: ['system_admin'] },
+    { label: 'گزارش‌های سامانه', icon: ChartNoAxesCombined, href: '/system/reports', roles: ['system_admin'] },
     { label: 'کاربران و دسترسی', icon: UserCog, href: '/users', roles: ['club_admin'] },
     { label: 'ورزشکاران', icon: UsersRound, href: '/athletes', roles: ['club_admin', 'coach', 'finance'] },
     { label: 'تیم‌ها و رده‌ها', icon: Volleyball, href: '/teams', roles: ['club_admin'] },
@@ -63,7 +65,7 @@ const mobileModules = computed(() => {
         finance: ['/dashboard', '/athletes', '/finance', '/reports', '/notifications'],
         athlete: ['/dashboard', '/my-payments', '/my-performance', '/messages'],
         guardian: ['/dashboard', '/my-payments', '/my-performance', '/messages'],
-        system_admin: ['/system/clubs'],
+        system_admin: ['/system/dashboard', '/system/clubs', '/system/reports'],
     };
     return (paths[role] || ['/dashboard', '/notifications'])
         .map(path => modules.find(m => m.href === path))
