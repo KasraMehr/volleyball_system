@@ -1,6 +1,6 @@
 # استقرار مدیریت باشگاه‌ها
 
-پس از دریافت تغییرات و اجرای `composer install --no-dev --optimize-autoloader` و `npm ci && npm run build`، کش برنامه را پاک کنید و مهاجرت‌ها را اجرا کنید:
+پیش از استقرار، مطمئن شوید در `.env` سرور مقدار `APP_ENV=production` است. پس از دریافت تغییرات و اجرای `composer install --no-dev --optimize-autoloader` و `npm ci && npm run build`، کش برنامه را پاک کنید و مهاجرت‌ها را اجرا کنید:
 
 ```bash
 runuser -u deploy -- php artisan optimize:clear
