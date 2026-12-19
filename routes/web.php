@@ -20,6 +20,7 @@ use App\Http\Controllers\WorkoutPlanController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\SystemClubController;
 use App\Http\Controllers\SystemDashboardController;
+use App\Http\Controllers\SystemReportController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -48,6 +49,8 @@ Route::middleware('guest')->group(function (): void {
 Route::middleware('auth')->group(function (): void {
     Route::middleware('role:system_admin')->prefix('system')->name('system.')->group(function (): void {
         Route::get('/dashboard', SystemDashboardController::class)->name('dashboard');
+        Route::get('/reports', [SystemReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/export', [SystemReportController::class, 'export'])->name('reports.export');
         Route::get('/clubs', [SystemClubController::class, 'index'])->name('clubs.index');
         Route::post('/clubs', [SystemClubController::class, 'store'])->name('clubs.store');
         Route::put('/clubs/{club}', [SystemClubController::class, 'update'])->name('clubs.update');
