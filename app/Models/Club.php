@@ -24,6 +24,16 @@ class Club extends Model
         return $this->hasMany(Athlete::class);
     }
 
+    public function trainingSessions(): HasMany
+    {
+        return $this->hasMany(TrainingSession::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
     public function venues(): HasMany { return $this->hasMany(Venue::class); }
     public function seasons(): HasMany { return $this->hasMany(Season::class); }
 }
