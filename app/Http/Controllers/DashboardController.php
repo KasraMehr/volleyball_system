@@ -17,9 +17,10 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request): Response|\Illuminate\Http\RedirectResponse
     {
         return match ($request->user()->role) {
+            UserRole::SystemAdmin => redirect()->route('system.clubs.index'),
             UserRole::Coach => $this->coach($request),
             UserRole::Finance => app(FinanceController::class)->index($request),
             UserRole::Athlete, UserRole::Guardian => $this->athlete($request),

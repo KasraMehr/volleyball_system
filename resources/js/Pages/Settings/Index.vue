@@ -44,7 +44,6 @@ const dateLabel = (value:string) => new Intl.DateTimeFormat('fa-IR',{year:'numer
 
             <div class="space-y-5">
                 <section class="panel-flat"><div class="panel-head"><div><h3>خلاصه تنظیمات</h3><p>وضعیت جاری باشگاه</p></div><span class="counter-badge">۳</span></div><div class="grid grid-cols-3 divide-x divide-x-reverse divide-[#e4e7e7]"><div class="settings-metric"><MapPin :size="18"/><strong>{{ venues.filter(v=>v.is_active).length }}</strong><span>سالن فعال</span></div><div class="settings-metric"><CalendarRange :size="18"/><strong>{{ seasons.filter(s=>s.is_active).length }}</strong><span>فصل فعال</span></div><div class="settings-metric"><UsersRound :size="18"/><strong>{{ club.city||'—' }}</strong><span>شهر</span></div></div></section>
-                <section class="border border-[#d9dfe1] bg-[#f8f7f3] p-5"><p class="text-[9px] font-black text-[#d5652b]">پیشنهاد راه‌اندازی</p><h3 class="mt-2 text-xs font-black">اطلاعات واقعی هیئت را وارد کنید</h3><p class="mt-2 text-[9px] leading-6 text-[#74818a]">نام، شماره تماس و نشانی در گزارش‌ها و رسیدهای رسمی چاپ می‌شود. پیش از ارائه نهایی، مقادیر آزمایشی را جایگزین کنید.</p></section>
             </div>
         </div>
 

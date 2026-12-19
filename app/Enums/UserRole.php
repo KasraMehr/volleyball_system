@@ -4,6 +4,7 @@ namespace App\Enums;
 
 enum UserRole: string
 {
+    case SystemAdmin = 'system_admin';
     case ClubAdmin = 'club_admin';
     case Finance = 'finance';
     case Coach = 'coach';
@@ -13,6 +14,7 @@ enum UserRole: string
     public function label(): string
     {
         return match ($this) {
+            self::SystemAdmin => 'مدیر کل سامانه',
             self::ClubAdmin => 'مدیر باشگاه',
             self::Finance => 'مسئول مالی',
             self::Coach => 'مربی',

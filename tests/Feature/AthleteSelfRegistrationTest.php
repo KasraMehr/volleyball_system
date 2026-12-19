@@ -26,7 +26,7 @@ class AthleteSelfRegistrationTest extends TestCase
 
         $this->post(route('athlete.register.store'), [
             'first_name' => 'علی', 'last_name' => 'رضایی', 'phone' => '۰۹۱۲۳۳۳۳۳۳۳',
-            'birth_date' => '2010-01-01', 'gender' => 'male', 'coach_id' => $coach->id,
+            'birth_date' => '2010-01-01', 'gender' => 'male', 'club_id' => $club->id, 'coach_id' => $coach->id,
             'team_id' => $team->id, 'password' => 'strongPassword123',
             'password_confirmation' => 'strongPassword123',
         ])->assertRedirect(route('athlete.register.documents'));
@@ -62,7 +62,7 @@ class AthleteSelfRegistrationTest extends TestCase
 
         $this->post(route('athlete.register.store'), [
             'first_name' => 'علی', 'last_name' => 'رضایی', 'phone' => '09123333333',
-            'birth_date' => '2010-01-01', 'gender' => 'male', 'coach_id' => $coach->id,
+            'birth_date' => '2010-01-01', 'gender' => 'male', 'club_id' => $club->id, 'coach_id' => $coach->id,
             'team_id' => $team->id, 'password' => 'strongPassword123',
             'password_confirmation' => 'strongPassword123',
         ])->assertSessionHasErrors('team_id');

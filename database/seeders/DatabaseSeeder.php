@@ -29,6 +29,9 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
+        if (! app()->environment(['local', 'testing'])) {
+            throw new \RuntimeException('Sample data seeding is disabled outside local and testing environments.');
+        }
         $club = Club::query()->updateOrCreate(
             ['name' => 'باشگاه پایلوت هیئت والیبال استان'],
             ['province' => 'استان پایلوت', 'phone' => '02100000000', 'status' => 'active'],

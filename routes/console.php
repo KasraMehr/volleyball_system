@@ -65,6 +65,41 @@ Artisan::command('app:bootstrap-admin', function (): int {
     return 0;
 })->purpose('Create the first club and admin account on an empty database');
 
+Artisan::command('app:bootstrap-system-admin', function (): int {
+    if (User::query()->where('role', UserRole::SystemAdmin)->exists()) {
+        $this->error('A system administrator already exists.');
+        return 1;
+    }
+
+    $data = [
+        'name' => $this->ask('System administrator name'),
+        'phone' => IranianMobile::normalize($this->ask('Mobile number')),
+        'password' => $this->secret('Password (at least 12 characters)'),
+        'password_confirmation' => $this->secret('Repeat password'),
+    ];
+    $validation = Validator::make($data, [
+        'name' => ['required', 'string', 'max:255'],
+        'phone' => ['required', 'regex:/^09[0-9]{9}$/', 'unique:users,phone'],
+        'password' => ['required', 'string', 'min:12', 'confirmed'],
+    ]);
+    if ($validation->fails()) {
+        $this->error($validation->errors()->first());
+        return 1;
+    }
+
+    User::query()->create([
+        'club_id' => null,
+        'name' => $data['name'],
+        'phone' => $data['phone'],
+        'email' => null,
+        'role' => UserRole::SystemAdmin,
+        'is_active' => true,
+        'password' => $data['password'],
+    ]);
+    $this->info('System administrator created.');
+    return 0;
+})->purpose('Create the first system administrator securely');
+
 Artisan::command('app:set-login-phone {email}', function (string $email): int {
     $user = User::query()->where('email', $email)->first();
     if (! $user) {

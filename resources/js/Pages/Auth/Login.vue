@@ -1,20 +1,21 @@
 <script setup lang="ts">
 import { Head, useForm, usePage } from '@inertiajs/vue3';
-import { ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole, Phone, ShieldCheck, Volleyball } from '@lucide/vue';
+import { ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole, Phone, Volleyball } from '@lucide/vue';
 import { computed, ref } from 'vue';
 
-const props = defineProps<{ selectedRole?: 'athlete' | 'coach' | 'club_admin' | 'guardian' | null; demoAccount?: { phone: string; password: string } | null }>();
+const props = defineProps<{ selectedRole?: 'athlete' | 'coach' | 'club_admin' | 'guardian' | 'system_admin' | null }>();
 const roleDetails = {
     athlete: { label: 'ورزشکار' },
     coach: { label: 'مربی' },
     club_admin: { label: 'مدیر باشگاه' },
     guardian: { label: 'اولیا' },
+    system_admin: { label: 'مدیر کل سامانه' },
 };
 const role = computed(() => props.selectedRole ? roleDetails[props.selectedRole] : null);
 const showPassword = ref(false);
 const page = usePage();
 const successMessage = computed(() => page.props.flash?.success as string | null);
-const form = useForm({ phone: props.demoAccount?.phone ?? '', password: props.demoAccount?.password ?? '', remember: true });
+const form = useForm({ phone: '', password: '', remember: true });
 const submit = () => form.post('/login', { onFinish: () => form.reset('password') });
 </script>
 
@@ -30,7 +31,6 @@ const submit = () => form.post('/login', { onFinish: () => form.reset('password'
                 <p class="mt-5 max-w-lg text-sm leading-8 text-[#b7c5d0]">یک فضای یکپارچه برای مربی، مدیر، مسئول مالی و خانواده ورزشکار.</p>
                 <div class="mt-10 grid max-w-xl grid-cols-3 border border-white/15"><div class="login-stat"><strong>اعضا</strong><span>پرونده ورزشکار و والد</span></div><div class="login-stat border-x border-white/15"><strong>تمرین</strong><span>برنامه و حضور و غیاب</span></div><div class="login-stat"><strong>شهریه</strong><span>صورتحساب و پرداخت</span></div></div>
             </div>
-            <div class="relative z-10 flex items-center gap-2 text-[10px] text-[#91a5b4]"><ShieldCheck :size="14" class="text-[#e98343]" /> نسخه نمایشی باشگاه</div>
         </section>
 
         <section class="flex items-center justify-center p-5 sm:p-10">
@@ -48,7 +48,6 @@ const submit = () => form.post('/login', { onFinish: () => form.reset('password'
                     <button class="primary-sport-button w-full py-3" :disabled="form.processing"><span>{{ form.processing ? 'در حال ورود...' : 'ورود به باشگاه' }}</span><ArrowLeft :size="17" /></button>
                 </form>
                 <a href="/register/athlete" class="mt-6 inline-flex items-center gap-2 text-xs font-bold text-[#d8652b]">ورزشکار هستی؟ ثبت‌نام کن <ArrowLeft :size="15" /></a>
-                <div v-if="demoAccount" class="mt-7 border-r-2 border-[#e87532] bg-white px-4 py-3 text-[10px] leading-6 text-[#64727c] shadow-[0_5px_20px_rgba(20,38,52,.05)]"><strong class="text-[#102236]">حساب نمایشی{{ role ? ` ${role.label}` : '' }}</strong><br><span dir="ltr">{{ demoAccount.phone }} · {{ demoAccount.password }}</span></div>
             </div>
         </section>
     </main>
