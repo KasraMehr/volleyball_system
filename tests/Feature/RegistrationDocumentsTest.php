@@ -33,7 +33,7 @@ class RegistrationDocumentsTest extends TestCase
         $this->coach->assignedTeams()->attach($team->id);
         $this->post(route('athlete.register.store'), [
             'first_name' => 'علی', 'last_name' => 'رضایی', 'phone' => '09123333333',
-            'birth_date' => '2010-01-01', 'gender' => 'male', 'coach_id' => $this->coach->id,
+            'birth_date' => '2010-01-01', 'gender' => 'male', 'club_id' => $club->id, 'coach_id' => $this->coach->id,
             'team_id' => $team->id, 'password' => 'strongPassword123', 'password_confirmation' => 'strongPassword123',
         ])->assertRedirect(route('athlete.register.documents'));
         $this->athlete = Athlete::firstOrFail();

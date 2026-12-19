@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Athlete;
 use App\Models\AthleteDocument;
+use App\Models\Club;
 use App\Models\Team;
 use App\Models\User;
 use App\Support\IranianMobile;
@@ -41,13 +42,16 @@ class AthleteRegistrationController extends Controller
             ->map(fn (User $coach) => [
                 'id' => $coach->id,
                 'name' => $coach->name,
-                'club' => $coach->club->name,
+                'club_id' => $coach->club_id,
                 'teams' => $coach->assignedTeams->map(fn (Team $team) => [
                     'id' => $team->id, 'name' => $team->name, 'gender' => $team->gender,
                 ]),
             ]);
 
-        return Inertia::render('Auth/RegisterAthlete', ['coaches' => $coaches]);
+        return Inertia::render('Auth/RegisterAthlete', [
+            'clubs' => Club::query()->where('status', 'active')->whereHas('users', fn (Builder $query) => $query->where('role', UserRole::Coach)->where('is_active', true)->whereHas('assignedTeams', fn (Builder $team) => $team->where('teams.is_active', true)))->orderBy('name')->get(['id', 'name', 'city']),
+            'coaches' => $coaches,
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -65,6 +69,7 @@ class AthleteRegistrationController extends Controller
             'password' => ['required', 'confirmed', Password::min(8)],
             'birth_date' => ['required', 'date', 'before:today'],
             'gender' => ['required', Rule::in(['male', 'female'])],
+            'club_id' => ['required', 'integer', Rule::exists('clubs', 'id')->where('status', 'active')],
             'coach_id' => ['required', 'integer'],
             'team_id' => ['required', 'integer'],
         ]);
@@ -73,6 +78,7 @@ class AthleteRegistrationController extends Controller
             ->whereKey($data['coach_id'])
             ->where('role', UserRole::Coach)
             ->where('is_active', true)
+            ->where('club_id', $data['club_id'])
             ->whereHas('club', fn (Builder $query) => $query->where('status', 'active'))
             ->first();
 

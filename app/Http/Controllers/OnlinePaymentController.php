@@ -20,11 +20,12 @@ class OnlinePaymentController extends Controller
     public function show(string $token): Response
     {
         $invoice = $this->invoice($token);
-        return Inertia::render('Finance/OnlinePayment', ['invoice' => $this->invoiceData($invoice), 'gateway' => ['name' => $this->gateway->name(), 'sandbox' => $this->gateway->name() === 'sandbox']]);
+        return Inertia::render('Finance/OnlinePayment', ['invoice' => $this->invoiceData($invoice), 'gateway' => ['name' => $this->gateway->name(), 'available' => ! app()->environment('production') && $this->gateway->name() === 'sandbox']]);
     }
 
     public function pay(string $token): RedirectResponse
     {
+        abort_if(app()->environment('production') && $this->gateway->name() === 'sandbox', 503, 'درگاه پرداخت هنوز فعال نشده است.');
         $invoice = $this->invoice($token);
         $outstanding = max(0, $invoice->payableAmount() - $invoice->paidAmount());
         abort_if($outstanding < 1, 422, 'این صورتحساب قبلاً تسویه شده است.');
@@ -34,6 +35,7 @@ class OnlinePaymentController extends Controller
 
     public function sandbox(string $token, string $authority): Response
     {
+        abort_if(app()->environment('production'), 404);
         abort_unless($this->gateway->name() === 'sandbox', 404);
         $invoice = $this->invoice($token);
         $attempt = $this->attempt($invoice, $authority);
@@ -43,12 +45,14 @@ class OnlinePaymentController extends Controller
 
     public function sandboxComplete(string $token, string $authority, Request $request): RedirectResponse
     {
+        abort_if(app()->environment('production'), 404);
         $status = $request->validate(['status' => ['required', 'in:OK,CANCEL']])['status'];
         return redirect()->route('online-payment.callback', ['token' => $token, 'authority' => $authority, 'status' => $status]);
     }
 
     public function callback(Request $request, string $token): RedirectResponse
     {
+        abort_if(app()->environment('production') && $this->gateway->name() === 'sandbox', 404);
         $invoice = $this->invoice($token);
         $attempt = $this->attempt($invoice, (string) $request->query('authority'));
         if ($attempt->status === 'successful') return redirect()->route('online-payment.show', $token)->with('success', 'این پرداخت قبلاً تأیید شده است.');

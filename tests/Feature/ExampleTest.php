@@ -27,6 +27,6 @@ class ExampleTest extends TestCase
             ->assertInertia(fn ($page) => $page
                 ->component('Auth/Login')
                 ->where('selectedRole', 'coach')
-                ->where('demoAccount', null));
+                ->missing('demoAccount'));
     }
 }

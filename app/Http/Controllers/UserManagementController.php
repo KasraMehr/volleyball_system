@@ -46,7 +46,7 @@ class UserManagementController extends Controller
 
         return Inertia::render('Users/Index', [
             'users' => $users,
-            'roles' => UserRole::options(),
+            'roles' => array_values(array_filter(UserRole::options(), fn (array $role) => $role['value'] !== UserRole::SystemAdmin->value)),
             'teams' => Team::query()->where('club_id', $request->user()->club_id)->where('is_active', true)->orderBy('name')->get(['id', 'name']),
             'filters' => $request->only(['search', 'role']),
         ]);
@@ -59,7 +59,7 @@ class UserManagementController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['nullable', 'email', 'max:160', 'unique:users,email'],
             'phone' => ['required', 'regex:/^09[0-9]{9}$/', 'unique:users,phone'],
-            'role' => ['required', 'in:'.implode(',', array_column(UserRole::options(), 'value'))],
+            'role' => ['required', Rule::in([UserRole::ClubAdmin->value, UserRole::Finance->value, UserRole::Coach->value, UserRole::Athlete->value, UserRole::Guardian->value])],
             'password' => ['required', Password::min(8)],
             'team_ids' => ['array'],
             'team_ids.*' => ['integer', 'exists:teams,id'],

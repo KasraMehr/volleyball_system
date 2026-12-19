@@ -43,7 +43,7 @@ class NotificationController extends Controller
                 'smsMonitor' => $user->hasRole(UserRole::ClubAdmin, UserRole::Finance),
             ],
             'teams' => $this->availableTeams($request)->map(fn (Team $team) => ['id' => $team->id, 'name' => $team->name]),
-            'roles' => collect(UserRole::cases())->map(fn (UserRole $role) => ['value' => $role->value, 'label' => $role->label()]),
+            'roles' => collect(UserRole::cases())->reject(fn (UserRole $role) => $role === UserRole::SystemAdmin)->map(fn (UserRole $role) => ['value' => $role->value, 'label' => $role->label()])->values(),
             'automation' => [
                 'overdueInvoices' => Invoice::query()->where('club_id', $user->club_id)->whereIn('status', ['unpaid', 'partial'])->whereDate('due_date', '<', today())->count(),
                 'upcomingSessions' => TrainingSession::query()->where('club_id', $user->club_id)->whereIn('team_id', $this->availableTeams($request)->pluck('id'))->where('status', 'scheduled')->whereBetween('session_date', [today(), today()->addDays(3)])->count(),

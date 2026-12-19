@@ -14,7 +14,6 @@ import {
     MessageCircle,
     Search,
     Settings,
-    ShieldCheck,
     UserCog,
     UsersRound,
     Volleyball,
@@ -37,6 +36,9 @@ const isModuleActive = (href: string) => currentPath.value === href || (href ===
 
 const modules = [
     { label: 'خانه', icon: LayoutDashboard, href: '/dashboard', roles: ['club_admin', 'finance', 'coach', 'athlete', 'guardian'] },
+    { label: 'نمای کلی', icon: LayoutDashboard, href: '/system/dashboard', roles: ['system_admin'] },
+    { label: 'مدیریت باشگاه‌ها', icon: Settings, href: '/system/clubs', roles: ['system_admin'] },
+    { label: 'گزارش‌های سامانه', icon: ChartNoAxesCombined, href: '/system/reports', roles: ['system_admin'] },
     { label: 'کاربران و دسترسی', icon: UserCog, href: '/users', roles: ['club_admin'] },
     { label: 'ورزشکاران', icon: UsersRound, href: '/athletes', roles: ['club_admin', 'coach', 'finance'] },
     { label: 'تیم‌ها و رده‌ها', icon: Volleyball, href: '/teams', roles: ['club_admin'] },
@@ -53,13 +55,6 @@ const modules = [
     { label: 'تنظیمات باشگاه', icon: Settings, href: '/settings', roles: ['club_admin'] },
 ];
 
-const panels = [
-    { label: 'مدیر باشگاه', key: 'manager', href: '/dashboard' },
-    { label: 'مربی', key: 'coach', href: '/coach' },
-    { label: 'مسئول مالی', key: 'finance', href: '/finance' },
-    { label: 'ورزشکار', key: 'athlete', href: '/athlete' },
-];
-
 const visibleModules = computed(() => modules.filter(m => m.roles.includes(user.value?.role || '')));
 
 const mobileModules = computed(() => {
@@ -70,6 +65,7 @@ const mobileModules = computed(() => {
         finance: ['/dashboard', '/athletes', '/finance', '/reports', '/notifications'],
         athlete: ['/dashboard', '/my-payments', '/my-performance', '/messages'],
         guardian: ['/dashboard', '/my-payments', '/my-performance', '/messages'],
+        system_admin: ['/system/dashboard', '/system/clubs', '/system/reports'],
     };
     return (paths[role] || ['/dashboard', '/notifications'])
         .map(path => modules.find(m => m.href === path))
@@ -141,26 +137,6 @@ const initials = computed(() => (user.value?.name || '؟').trim().slice(0, 1));
                     </nav>
                 </div>
 
-                <div v-if="user?.role === 'club_admin'">
-                    <p class="mb-2 px-5 text-[11px] font-bold tracking-wide text-sky-400/60">پیش‌نمایش نقش‌ها</p>
-                    <nav class="divide-y divide-white/[0.06] border-y border-white/[0.06]">
-                        <Link
-                            v-for="panel in panels"
-                            :key="panel.key"
-                            :href="panel.href"
-                            class="flex items-center gap-3 px-5 py-2.5 text-[13px] transition"
-                            :class="props.active === panel.key
-                                ? 'bg-amber-400/10 font-bold text-amber-300'
-                                : 'text-slate-300/80 hover:bg-white/[0.04] hover:text-white'"
-                        >
-                            <span
-                                class="size-2 rounded-full"
-                                :class="props.active === panel.key ? 'bg-amber-400' : 'bg-slate-600'"
-                            />
-                            <span>{{ panel.label }}</span>
-                        </Link>
-                    </nav>
-                </div>
             </div>
 
             <!-- User card -->
@@ -183,9 +159,6 @@ const initials = computed(() => (user.value?.name || '؟').trim().slice(0, 1));
                         <LogOut :size="18" />
                     </Link>
                 </div>
-                <div class="mt-3 flex items-center gap-2 border-t border-white/10 pt-3 text-[11px] text-sky-300/60">
-                    <ShieldCheck :size="14" class="text-sky-400" /> اتصال امن · نسخه آزمایشی
-                </div>
             </div>
         </aside>
 
@@ -204,7 +177,7 @@ const initials = computed(() => (user.value?.name || '؟').trim().slice(0, 1));
                     <h1 class="mt-0.5 truncate text-xl font-extrabold text-[#0b1e3d]">{{ title }}</h1>
                 </div>
 
-                <form action="/athletes" method="get" class="relative hidden w-full max-w-xs md:block">
+                <form v-if="user?.role !== 'system_admin'" action="/athletes" method="get" class="relative hidden w-full max-w-xs md:block">
                     <Search class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400" :size="17" />
                     <input
                         v-model="athleteSearch"
@@ -215,6 +188,7 @@ const initials = computed(() => (user.value?.name || '؟').trim().slice(0, 1));
                 </form>
 
                 <Link
+                    v-if="user?.role !== 'system_admin'"
                     href="/notifications"
                     class="relative rounded-xl border border-slate-200 bg-white p-2.5 text-slate-600 shadow-sm transition hover:bg-slate-50 hover:text-[#0b1e3d]"
                 >
