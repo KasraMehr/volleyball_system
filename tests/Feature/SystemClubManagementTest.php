@@ -41,7 +41,7 @@ class SystemClubManagementTest extends TestCase
         $this->assertSame('inactive', $second->fresh()->status);
     }
 
-    public function test_registration_lists_only_eligible_clubs_and_rejects_cross_club_selection(): void
+    public function test_registration_lists_all_active_clubs_and_rejects_cross_club_selection(): void
     {
         $first = Club::create(['name' => 'باشگاه اول', 'status' => 'active']);
         $second = Club::create(['name' => 'باشگاه دوم', 'status' => 'active']);
@@ -49,7 +49,10 @@ class SystemClubManagementTest extends TestCase
         $team = Team::create(['club_id' => $first->id, 'name' => 'تیم', 'code' => 'first', 'gender' => 'male', 'age_group' => 'نوجوانان', 'is_active' => true]);
         $coach->assignedTeams()->attach($team->id);
 
-        $this->get(route('athlete.register'))->assertInertia(fn (Assert $page) => $page->component('Auth/RegisterAthlete')->has('clubs', 1)->where('clubs.0.id', $first->id));
+        $this->get(route('athlete.register'))->assertInertia(fn (Assert $page) => $page->component('Auth/RegisterAthlete')
+            ->has('clubs', 2)->where('clubs.0.id', $first->id)->where('clubs.0.registration_ready', true)
+            ->where('clubs.1.id', $second->id)->where('clubs.1.registration_ready', false)
+            ->has('coaches', 1)->where('coaches.0.club_id', $first->id));
         $details = [
             'first_name' => 'علی', 'last_name' => 'رضایی', 'phone' => '09123333333', 'birth_date' => '2010-01-01',
             'gender' => 'male', 'coach_id' => $coach->id, 'team_id' => $team->id,
@@ -57,6 +60,7 @@ class SystemClubManagementTest extends TestCase
         ];
         $this->post(route('athlete.register.store'), $details + ['club_id' => $second->id])->assertSessionHasErrors('team_id');
         $second->update(['status' => 'inactive']);
+        $this->get(route('athlete.register'))->assertInertia(fn (Assert $page) => $page->has('clubs', 1));
         $this->post(route('athlete.register.store'), $details + ['club_id' => $second->id])->assertSessionHasErrors('club_id');
         $this->assertSame(0, Athlete::count());
     }
