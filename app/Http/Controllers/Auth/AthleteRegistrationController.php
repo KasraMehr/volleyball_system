@@ -36,21 +36,29 @@ class AthleteRegistrationController extends Controller
             ->where('is_active', true)
             ->whereHas('club', fn (Builder $query) => $query->where('status', 'active'))
             ->whereHas('assignedTeams', fn (Builder $query) => $query->where('teams.is_active', true))
-            ->with(['club:id,name', 'assignedTeams' => fn ($query) => $query->where('teams.is_active', true)->select('teams.id', 'teams.name', 'teams.gender', 'teams.club_id')])
+            ->with(['assignedTeams' => fn ($query) => $query->where('teams.is_active', true)->select('teams.id', 'teams.name', 'teams.gender', 'teams.club_id')])
             ->orderBy('name')
             ->get()
             ->map(fn (User $coach) => [
                 'id' => $coach->id,
                 'name' => $coach->name,
                 'club_id' => $coach->club_id,
-                'teams' => $coach->assignedTeams->map(fn (Team $team) => [
+                'teams' => $coach->assignedTeams->where('club_id', $coach->club_id)->map(fn (Team $team) => [
                     'id' => $team->id, 'name' => $team->name, 'gender' => $team->gender,
-                ]),
+                ])->values(),
             ]);
 
+        $readyClubIds = $coaches->filter(fn (array $coach) => $coach['teams']->isNotEmpty())->pluck('club_id')->all();
+
         return Inertia::render('Auth/RegisterAthlete', [
-            'clubs' => Club::query()->where('status', 'active')->whereHas('users', fn (Builder $query) => $query->where('role', UserRole::Coach)->where('is_active', true)->whereHas('assignedTeams', fn (Builder $team) => $team->where('teams.is_active', true)))->orderBy('name')->get(['id', 'name', 'city']),
-            'coaches' => $coaches,
+            'clubs' => Club::query()->where('status', 'active')->orderBy('name')->get(['id', 'name', 'city', 'province'])->map(fn (Club $club) => [
+                'id' => $club->id,
+                'name' => $club->name,
+                'city' => $club->city,
+                'province' => $club->province,
+                'registration_ready' => in_array($club->id, $readyClubIds, true),
+            ]),
+            'coaches' => $coaches->filter(fn (array $coach) => $coach['teams']->isNotEmpty())->values(),
         ]);
     }
 
